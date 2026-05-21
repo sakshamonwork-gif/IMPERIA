@@ -1,0 +1,150 @@
+"""Financial Modeling Prep (FMP) provider adapter.
+
+Provides: get_fmp_quote(), get_fmp_profile(), get_fmp_fundamentals()
+
+FMP REST API docs: https://financialmodelingprep.com/developer/docs
+Free tier supports 250 calls/day. Graceful degradation on missing key.
+"""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
+logger = logging.getLogger(__name__)
+
+_FMP_BASE = "https://financialmodelingprep.com/api/v3"
+
+
+def _key() -> str | None:
+    from tradingagents.infra.config import get_fmp_api_key
+    return get_fmp_api_key()
+
+
+def get_fmp_quote(ticker: str) -> dict[str, Any] | None:
+    """Return live quote dict from FMP or None on failure/unconfigured."""
+    api_key = _key()
+    if not api_key:
+        return None
+
+    from tradingagents.infra.http import safe_get_json
+
+    symbol = ticker.upper().strip()
+    data = safe_get_json(
+        f"{_FMP_BASE}/quote/{symbol}",
+        params={"apikey": api_key},
+        source="fmp_quote",
+        attempts=2,
+    )
+    if not data or not isinstance(data, list) or not data[0]:
+        return None
+
+    item = data[0]
+    try:
+        price = float(item.get("price") or 0) or None
+        change = float(item.get("change") or 0) or None
+        prev = float(item.get("previousClose") or 0) or None
+        change_pct = (change / prev * 100) if change and prev else item.get("changesPercentage")
+        return {
+            "ticker": symbol,
+            "price": price,
+            "change": change,
+            "change_pct": float(change_pct) if change_pct is not None else None,
+            "volume": item.get("volume"),
+            "market_cap": item.get("marketCap"),
+            "day_high": item.get("dayHigh"),
+            "day_low": item.get("dayLow"),
+            "fifty_two_week_high": item.get("yearHigh"),
+            "fifty_two_week_low": item.get("yearLow"),
+            "name": item.get("name"),
+            "exchange": item.get("exchange"),
+            "source": "fmp",
+            "warnings": [],
+        }
+    except Exception as exc:
+        logger.debug("fmp_quote parse failed ticker=%s error=%s", symbol, exc)
+        return None
+
+
+def get_fmp_profile(ticker: str) -> dict[str, Any] | None:
+    """Return company profile from FMP or None on failure/unconfigured."""
+    api_key = _key()
+    if not api_key:
+        return None
+
+    from tradingagents.infra.http import safe_get_json
+
+    symbol = ticker.upper().strip()
+    data = safe_get_json(
+        f"{_FMP_BASE}/profile/{symbol}",
+        params={"apikey": api_key},
+        source="fmp_profile",
+        attempts=2,
+    )
+    if not data or not isinstance(data, list) or not data[0]:
+        return None
+
+    item = data[0]
+    try:
+        return {
+            "ticker": symbol,
+            "name": item.get("companyName"),
+            "exchange": item.get("exchangeShortName"),
+            "sector": item.get("sector"),
+            "industry": item.get("industry"),
+            "country": item.get("country"),
+            "description": item.get("description"),
+            "website": item.get("website"),
+            "employees": item.get("fullTimeEmployees"),
+            "ceo": item.get("ceo"),
+            "image": item.get("image"),
+            "source": "fmp",
+            "warnings": [],
+        }
+    except Exception as exc:
+        logger.debug("fmp_profile parse failed ticker=%s error=%s", symbol, exc)
+        return None
+
+
+def get_fmp_fundamentals(ticker: str) -> dict[str, Any] | None:
+    """Return key fundamentals from FMP or None on failure/unconfigured."""
+    api_key = _key()
+    if not api_key:
+        return None
+
+    from tradingagents.infra.http import safe_get_json
+
+    symbol = ticker.upper().strip()
+    data = safe_get_json(
+        f"{_FMP_BASE}/key-metrics-ttm/{symbol}",
+        params={"apikey": api_key},
+        source="fmp_fundamentals",
+        attempts=2,
+    )
+    if not data or not isinstance(data, list) or not data[0]:
+        return None
+
+    item = data[0]
+    try:
+        return {
+            "ticker": symbol,
+            "pe_ratio": item.get("peRatioTTM"),
+            "pb_ratio": item.get("pbRatioTTM"),
+            "ps_ratio": item.get("priceToSalesRatioTTM"),
+            "ev_ebitda": item.get("enterpriseValueOverEBITDATTM"),
+            "peg_ratio": item.get("pegRatioTTM"),
+            "revenue_per_share": item.get("revenuePerShareTTM"),
+            "roe": item.get("roeTTM"),
+            "roa": item.get("roaTTM"),
+            "debt_to_equity": item.get("debtToEquityTTM"),
+            "current_ratio": item.get("currentRatioTTM"),
+            "gross_margin": item.get("grossProfitMarginTTM"),
+            "operating_margin": item.get("operatingProfitMarginTTM"),
+            "profit_margin": item.get("netProfitMarginTTM"),
+            "dividend_yield": item.get("dividendYieldTTM"),
+            "source": "fmp",
+            "warnings": [],
+        }
+    except Exception as exc:
+        logger.debug("fmp_fundamentals parse failed ticker=%s error=%s", symbol, exc)
+        return None

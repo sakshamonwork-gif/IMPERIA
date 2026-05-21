@@ -41,6 +41,8 @@ Every response includes `not_investment_advice: true`.
 | Compare | Side-by-side fundamental comparison of 2-5 tickers |
 | Screener | Natural-language research candidate discovery |
 | Watchlist | Add/remove tickers (no portfolio features) |
+| ProviderRouter | Central fallback dispatch: 14 live data providers, 5 fallback chains |
+| Admin endpoint | `GET /api/admin/providers` -- provider status (no secrets exposed) |
 
 ---
 
@@ -269,22 +271,31 @@ Key variables:
 | Variable | Default | Description |
 |---|---|---|
 | `IMPERIA_DEMO_MODE` | `false` | Use deterministic fixtures (no live API calls) |
-| `ANTHROPIC_API_KEY` | -- | LLM refinement for Research Synthesizer Agent |
-| `FRED_API_KEY` | -- | Macro data from FRED |
+| `DEEPSEEK_API_KEY` | -- | LLM refinement (priority 1) |
+| `ANTHROPIC_API_KEY` | -- | LLM refinement (priority 2) |
+| `FINANCIAL_MODELING_PREP_API_KEY` | -- | Quotes, profiles, fundamentals |
+| `TWELVE_DATA_API_KEY` | -- | Real-time quotes (primary) |
+| `FRED_API_KEY` | -- | Macro data (9 FRED series) |
+| `NEWS_API_KEY` | -- | News articles (primary) |
+| `TAVILY_API_KEY` | -- | Web search enrichment |
 | `IMPERIA_AGENT_LLM_REFINEMENT` | `synthesis_only` | Controls LLM refinement scope |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Frontend -> backend URL |
+
+See `docs/ENVIRONMENT.md` for the full reference including all 22 variables and fallback chains.
 
 ---
 
 ## Run Tests
 
-### Backend (all 437 tests)
+### Backend (all 546 tests)
 
 ```bash
 cd backend
 uv run pytest                    # all tests
 uv run pytest --tb=short -q      # compact output
 uv run pytest tests/test_deep_search_orchestration.py  # Deep Search invariants
+uv run pytest tests/test_provider_router.py            # ProviderRouter fallback chains
+uv run pytest tests/test_admin_route.py                # Admin provider status endpoint
 ```
 
 ### Frontend

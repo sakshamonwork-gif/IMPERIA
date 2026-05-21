@@ -32,17 +32,43 @@ IMPERIA reads all configuration from environment variables at runtime.
 - `IMPERIA_AGENT_LLM_REFINEMENT=all` -- all 14 agent outputs may be LLM-refined
 - `IMPERIA_AGENT_LLM_REFINEMENT=none` -- all agents run deterministically, no LLM calls
 - If no LLM key is configured, refinement is silently skipped (deterministic output is used)
+- LLM provider priority: DeepSeek -> Anthropic -> OpenAI (first configured key wins)
+- DeepSeek default model: `deepseek-v4-pro` (full) / `deepseek-v4-flash` (fast refinement)
 
-### Data Providers
+### Market Data Providers
 
 | Variable | Required | Description |
 |---|---|---|
-| `FRED_API_KEY` | No | FRED (Federal Reserve Economic Data) API key. Used for macro indicators. Falls back gracefully if unset. |
-| `FINNHUB_API_KEY` | No | Finnhub API key. Used as quote fallback when yfinance is unavailable. |
-| `NEWS_API_KEY` | No | NewsAPI.org key. Optional news provider. |
-| `NEWSDATA_API_KEY` | No | NewsData.io key. Optional news provider. |
-| `THENEWSAPI_API_KEY` | No | TheNewsAPI key. Optional news provider. |
-| `TAVILY_API_KEY` | No | Tavily search API key. Optional web-search enrichment. |
+| `FINANCIAL_MODELING_PREP_API_KEY` | No | FMP API key. Primary source for quotes, profiles, and fundamentals. |
+| `TWELVE_DATA_API_KEY` | No | Twelve Data API key. Primary source for real-time quotes. |
+| `EODHD_API_KEY` | No | EODHD API key. Quote and fundamentals fallback. |
+| `FINNHUB_API_KEY` | No | Finnhub API key. Quote fallback. |
+| `ALPHA_VANTAGE_API_KEY` | No | Alpha Vantage API key. Quote fallback. |
+
+**Quote fallback chain:** Twelve Data -> yfinance -> Finnhub -> Alpha Vantage -> empty with warning
+
+**Profile/fundamentals chain:** FMP -> EODHD -> yfinance -> empty with warning
+
+### Macro Data
+
+| Variable | Required | Description |
+|---|---|---|
+| `FRED_API_KEY` | No | FRED (Federal Reserve Economic Data) API key. 9 macro series. Falls back gracefully if unset. |
+
+**FRED series (Phase 7):** fed_funds_rate, cpi_yoy, unemployment, ten_year_yield, two_year_yield, gdp_growth, core_pce, retail_sales_yoy, consumer_sentiment
+
+### News Providers
+
+| Variable | Required | Description |
+|---|---|---|
+| `NEWS_API_KEY` | No | NewsAPI.org key. Primary news source. |
+| `NEWSDATA_API_KEY` | No | NewsData.io key. News fallback. |
+| `THENEWSAPI_API_TOKEN` | No | TheNewsAPI token. News fallback. |
+| `TAVILY_API_KEY` | No | Tavily search API key. Web-search news enrichment and fallback. |
+
+**News fallback chain:** NewsAPI -> NewsData -> TheNewsAPI -> Tavily -> yfinance news -> empty with warning
+
+Articles from multiple providers are merged and deduplicated by URL.
 
 **Provider fallback behavior:**
 
@@ -113,14 +139,40 @@ git status  # .env must not appear here
 
 | Provider | Key Variable | Fallback |
 |---|---|---|
-| yfinance | None (no key needed) | Warn on failure |
+| yfinance | None (no key needed) | Always available; warn on fetch failure |
+| Twelve Data | `TWELVE_DATA_API_KEY` | Skip to yfinance |
+| FMP | `FINANCIAL_MODELING_PREP_API_KEY` | Skip to yfinance |
+| EODHD | `EODHD_API_KEY` | Skip to yfinance |
 | Finnhub | `FINNHUB_API_KEY` | Skip, warn |
+| Alpha Vantage | `ALPHA_VANTAGE_API_KEY` | Skip, warn |
 | FRED | `FRED_API_KEY` | Return empty macro dict with warning |
-| News APIs | `NEWS_API_KEY` etc. | Return empty news list with warning |
+| NewsAPI | `NEWS_API_KEY` | Skip to NewsData |
+| NewsData | `NEWSDATA_API_KEY` | Skip to TheNewsAPI |
+| TheNewsAPI | `THENEWSAPI_API_TOKEN` | Skip to Tavily |
+| Tavily | `TAVILY_API_KEY` | Skip to yfinance news |
+| DeepSeek | `DEEPSEEK_API_KEY` | Skip LLM refinement, use deterministic output |
 | Anthropic | `ANTHROPIC_API_KEY` | Skip LLM refinement, use deterministic output |
 | OpenAI | `OPENAI_API_KEY` | Skip LLM refinement, use deterministic output |
-| DeepSeek | `DEEPSEEK_API_KEY` | Skip LLM refinement, use deterministic output |
 | Demo mode | `IMPERIA_DEMO_MODE=true` | Replace all providers with deterministic fixtures |
+
+## Admin Endpoint
+
+`GET /api/admin/providers` -- returns provider status (configured: true/false, purpose).
+
+**Never returns:** key values, partial keys, key lengths, env file paths, or any secret data.
+
+```json
+{
+  "providers": [
+    {"name": "yfinance", "configured": true, "purpose": "quotes, profiles, fundamentals, news (free, no key)"},
+    {"name": "Financial Modeling Prep", "configured": false, "purpose": "quotes, profiles, fundamentals"},
+    ...
+  ],
+  "summary": {"total": 14, "configured": 1, "unconfigured": 13},
+  "note": "Key values are never returned.",
+  "not_investment_advice": true
+}
+```
 
 ---
 

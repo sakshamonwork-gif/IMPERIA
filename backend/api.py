@@ -89,6 +89,7 @@ async def health() -> dict:
 # ---------------------------------------------------------------------------
 
 from tradingagents.api.routes import (  # noqa: E402
+    admin,
     chat,
     compare,
     market,
@@ -105,3 +106,4 @@ app.include_router(market.router)
 app.include_router(compare.router)
 app.include_router(screener.router)
 app.include_router(watchlist.router)
+app.include_router(admin.router)

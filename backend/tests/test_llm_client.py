@@ -1,0 +1,160 @@
+"""Tests for infra/llm/llm_client.py.
+
+All external LLM calls are mocked -- no real API calls.
+"""
+
+from __future__ import annotations
+
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+
+class TestGetLLMClient:
+    def test_raises_when_no_provider_configured(self, monkeypatch):
+        monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+        from tradingagents.infra.llm.llm_client import get_llm_client
+
+        with pytest.raises(RuntimeError, match="No LLM provider configured"):
+            get_llm_client()
+
+    def test_returns_deepseek_client_when_key_set(self, monkeypatch):
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "sk_test_key_12345678")
+        monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+        from tradingagents.infra.llm.llm_client import get_llm_client
+
+        client = get_llm_client()
+        assert client.provider == "deepseek"
+        assert client._base_url == "https://api.deepseek.com"
+
+    def test_returns_anthropic_client_when_key_set(self, monkeypatch):
+        monkeypatch.delenv("DEEPSEEK_API_KEY", raising=False)
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk_ant_key_12345678")
+        monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+
+        from tradingagents.infra.llm.llm_client import get_llm_client
+
+        client = get_llm_client()
+        assert client.provider == "anthropic"
+
+    def test_deepseek_takes_priority_over_anthropic(self, monkeypatch):
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "sk_test_key_12345678")
+        monkeypatch.setenv("ANTHROPIC_API_KEY", "sk_ant_key_12345678")
+
+        from tradingagents.infra.llm.llm_client import get_llm_client
+
+        client = get_llm_client()
+        assert client.provider == "deepseek"
+
+    def test_model_uses_env_var(self, monkeypatch):
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "sk_test_key_12345678")
+        monkeypatch.setenv("DEEPSEEK_MODEL", "deepseek-custom-model")
+
+        from tradingagents.infra.llm.llm_client import get_llm_client
+
+        client = get_llm_client()
+        assert client.model == "deepseek-custom-model"
+
+
+class TestLLMClientComplete:
+    def test_complete_returns_string(self, monkeypatch):
+        import sys
+
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "sk_test_key_12345678")
+
+        from tradingagents.infra.llm.llm_client import LLMClient
+
+        client = LLMClient(
+            provider="deepseek",
+            api_key="test_key",
+            model="deepseek-v4-flash",
+            base_url="https://api.deepseek.com",
+        )
+
+        mock_response = MagicMock()
+        mock_response.choices = [MagicMock()]
+        mock_response.choices[0].message.content = '{"summary": "Test result"}'
+
+        mock_openai_module = MagicMock()
+        mock_openai_module.OpenAI.return_value.chat.completions.create.return_value = mock_response
+
+        with patch.dict(sys.modules, {"openai": mock_openai_module}):
+            result = client.complete("Test prompt")
+
+        assert result == '{"summary": "Test result"}'
+
+    def test_complete_returns_empty_string_on_failure(self, monkeypatch):
+        import sys
+
+        from tradingagents.infra.llm.llm_client import LLMClient
+
+        client = LLMClient(
+            provider="deepseek",
+            api_key="test_key",
+            model="deepseek-v4-flash",
+            base_url="https://api.deepseek.com",
+        )
+
+        mock_openai_module = MagicMock()
+        mock_openai_module.OpenAI.side_effect = Exception("network error")
+
+        with patch.dict(sys.modules, {"openai": mock_openai_module}):
+            result = client.complete("Test prompt")
+
+        assert result == ""
+
+    def test_complete_returns_empty_string_on_missing_package(self):
+        import sys
+        from tradingagents.infra.llm.llm_client import LLMClient
+
+        client = LLMClient(
+            provider="openai",
+            api_key="test_key",
+            model="gpt-4o-mini",
+        )
+
+        # Simulate openai not installed
+        with patch.dict(sys.modules, {"openai": None}):
+            result = client.complete("Test prompt")
+
+        assert result == ""
+
+    def test_complete_unknown_provider_returns_empty(self):
+        from tradingagents.infra.llm.llm_client import LLMClient
+
+        client = LLMClient(
+            provider="unknown_provider",
+            api_key="test_key",
+            model="unknown-model",
+        )
+        result = client.complete("Test prompt")
+        assert result == ""
+
+    def test_api_key_never_in_logs(self, monkeypatch, caplog):
+        """Verify key value does not appear in log output."""
+        import logging
+        import sys
+
+        from tradingagents.infra.llm.llm_client import LLMClient
+
+        secret_key = "super_secret_llm_key_12345"
+        client = LLMClient(
+            provider="openai",
+            api_key=secret_key,
+            model="gpt-4o-mini",
+        )
+
+        mock_openai_module = MagicMock()
+        mock_openai_module.OpenAI.side_effect = Exception("fail")
+
+        with caplog.at_level(logging.DEBUG):
+            with patch.dict(sys.modules, {"openai": mock_openai_module}):
+                client.complete("Test prompt")
+
+        for record in caplog.records:
+            assert secret_key not in record.getMessage()

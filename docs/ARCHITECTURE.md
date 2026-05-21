@@ -36,7 +36,18 @@ FastAPI backend (api.py)
    │                                                          │
    └──────────────────────────────────────────────────────────┘
         |
-   Provider layer (yfinance, FRED, Finnhub, SEC EDGAR, ...)
+   ProviderRouter (providers/router.py)
+        |
+   ┌────┴──────────────────────────────────────────────────────┐
+   │  Vendor adapters (fallback chain per data type):          │
+   │  Quote:        Twelve Data -> yfinance -> Finnhub -> AV   │
+   │  Profile:      FMP -> yfinance                            │
+   │  Fundamentals: FMP -> EODHD -> yfinance                   │
+   │  News:         NewsAPI -> NewsData -> TheNewsAPI ->        │
+   │                  Tavily -> yfinance news                   │
+   │  Macro:        FRED (9 series) -> demo                    │
+   │  LLM:          DeepSeek -> Anthropic -> OpenAI            │
+   └───────────────────────────────────────────────────────────┘
 ```
 
 ---

@@ -59,6 +59,110 @@ def get_alpha_vantage_api_key() -> str | None:
     return get_env_optional("ALPHA_VANTAGE_API_KEY")
 
 
+def get_fmp_api_key() -> str | None:
+    return get_env_optional("FINANCIAL_MODELING_PREP_API_KEY")
+
+
+def get_twelve_data_api_key() -> str | None:
+    return get_env_optional("TWELVE_DATA_API_KEY")
+
+
+def get_eodhd_api_key() -> str | None:
+    return get_env_optional("EODHD_API_KEY")
+
+
+def get_newsapi_key() -> str | None:
+    return get_env_optional("NEWS_API_KEY")
+
+
+def get_newsdata_key() -> str | None:
+    return get_env_optional("NEWSDATA_API_KEY")
+
+
+def get_thenewsapi_token() -> str | None:
+    return get_env_optional("THENEWSAPI_API_TOKEN")
+
+
+def get_tavily_api_key() -> str | None:
+    return get_env_optional("TAVILY_API_KEY")
+
+
+def get_deepseek_api_key() -> str | None:
+    return (
+        get_env_optional("DEEPSEEK_API_KEY")
+        or get_env_optional("Deepseek_API_KEY")
+    )
+
+
+def get_deepseek_model() -> str:
+    return os.getenv("DEEPSEEK_MODEL", "deepseek-v4-pro")
+
+
+def get_deepseek_fast_model() -> str:
+    return os.getenv("DEEPSEEK_FAST_MODEL", "deepseek-v4-flash")
+
+
+# ── has_*() helpers -- return True if a key is non-empty and not a placeholder ──
+
+def _is_real_key(value: str | None) -> bool:
+    if not value:
+        return False
+    v = value.strip()
+    return bool(v) and not v.startswith("your_") and not v.startswith("sk-placeholder")
+
+
+def has_fmp() -> bool:
+    return _is_real_key(get_fmp_api_key())
+
+
+def has_twelve_data() -> bool:
+    return _is_real_key(get_twelve_data_api_key())
+
+
+def has_eodhd() -> bool:
+    return _is_real_key(get_eodhd_api_key())
+
+
+def has_deepseek() -> bool:
+    return _is_real_key(get_deepseek_api_key())
+
+
+def has_newsapi() -> bool:
+    return _is_real_key(get_newsapi_key())
+
+
+def has_newsdata() -> bool:
+    return _is_real_key(get_newsdata_key())
+
+
+def has_thenewsapi() -> bool:
+    return _is_real_key(get_thenewsapi_token())
+
+
+def has_tavily() -> bool:
+    return _is_real_key(get_tavily_api_key())
+
+
+def has_finnhub() -> bool:
+    return _is_real_key(get_finnhub_api_key())
+
+
+def has_fred() -> bool:
+    return _is_real_key(get_fred_api_key())
+
+
+def has_alpha_vantage() -> bool:
+    return _is_real_key(get_alpha_vantage_api_key())
+
+
+def has_anthropic() -> bool:
+    return _is_real_key(get_env_optional("ANTHROPIC_API_KEY"))
+
+
+def has_openai() -> bool:
+    return _is_real_key(get_env_optional("OPENAI_API_KEY"))
+
+
 def get_sqlite_cache_path() -> str:
     return os.getenv(
         "TRADINGAGENTS_SQLITE_CACHE",

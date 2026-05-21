@@ -13,6 +13,7 @@ import logging
 from typing import Any
 
 from tradingagents.core.query.query_plan import QueryPlan
+from tradingagents.providers.router import get_router
 from tradingagents.schemas.research import Citation, EvidenceBundle, EvidenceItem
 from tradingagents.utils.citations import deduplicate_citations, make_citation
 
@@ -91,9 +92,7 @@ class EvidenceService:
         warnings: list[str],
     ) -> None:
         try:
-            from tradingagents.providers.market_data import get_quote
-
-            quote = get_quote(ticker)
+            quote = get_router().get_quote(ticker)
             cit = make_citation(
                 "market",
                 quote.get("source", "market"),
@@ -131,9 +130,7 @@ class EvidenceService:
         warnings: list[str],
     ) -> None:
         try:
-            from tradingagents.providers.market_data import get_profile
-
-            profile = get_profile(ticker)
+            profile = get_router().get_profile(ticker)
             cit = make_citation(
                 "profile",
                 profile.get("source", "market"),
@@ -168,9 +165,7 @@ class EvidenceService:
         limit: int,
     ) -> None:
         try:
-            from tradingagents.providers.news import get_news
-
-            items = get_news(ticker, limit=limit)
+            items = get_router().get_news(ticker, limit=limit)
             for i, item in enumerate(items):
                 raw_pub = item.get("published_at")
                 pub_str = str(raw_pub) if raw_pub else None
@@ -208,9 +203,7 @@ class EvidenceService:
         warnings: list[str],
     ) -> None:
         try:
-            from tradingagents.providers.macro import get_macro_context
-
-            macro = get_macro_context()
+            macro = get_router().get_macro_context()
             provider = macro.get("source", "FRED")
             cit = make_citation("macro", provider, title="FRED Macro Indicators")
             citations.append(cit)
@@ -241,9 +234,7 @@ class EvidenceService:
         warnings: list[str],
     ) -> None:
         try:
-            from tradingagents.providers.fundamentals import get_fundamentals
-
-            fund = get_fundamentals(ticker)
+            fund = get_router().get_fundamentals(ticker)
             cit = make_citation(
                 "fundamentals",
                 fund.get("source", "yfinance"),
