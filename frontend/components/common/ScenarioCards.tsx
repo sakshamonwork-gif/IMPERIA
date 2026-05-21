@@ -1,0 +1,101 @@
+"use client";
+
+import type { Scenario } from "@/lib/types";
+
+interface ScenarioCardsProps {
+  bull?: Scenario | null;
+  base?: Scenario | null;
+  bear?: Scenario | null;
+  /** For Fast Answer, which uses an array of 3 scenarios */
+  scenarios?: Scenario[];
+  className?: string;
+}
+
+interface ScenarioCardProps {
+  scenario: Scenario;
+  variant: "bull" | "base" | "bear";
+}
+
+const VARIANT_STYLES = {
+  bull: {
+    border: "border-emerald-800",
+    label: "bg-emerald-900/50 text-emerald-300",
+    dot: "bg-emerald-400",
+    heading: "text-emerald-300",
+  },
+  base: {
+    border: "border-indigo-800",
+    label: "bg-indigo-900/50 text-indigo-300",
+    dot: "bg-indigo-400",
+    heading: "text-indigo-300",
+  },
+  bear: {
+    border: "border-red-900",
+    label: "bg-red-900/50 text-red-300",
+    dot: "bg-red-400",
+    heading: "text-red-300",
+  },
+};
+
+function ScenarioCard({ scenario, variant }: ScenarioCardProps) {
+  const s = VARIANT_STYLES[variant];
+  return (
+    <div className={`rounded-lg border ${s.border} bg-zinc-900/50 p-4 space-y-2`}>
+      <div className="flex items-center gap-2">
+        <span className={`inline-block w-2 h-2 rounded-full ${s.dot}`} />
+        <span className={`text-xs font-semibold uppercase tracking-wider px-2 py-0.5 rounded ${s.label}`}>
+          {scenario.label ?? variant}
+        </span>
+      </div>
+      <p className="text-sm text-zinc-200">{scenario.thesis}</p>
+      {scenario.key_factors && scenario.key_factors.length > 0 && (
+        <ul className="space-y-1 mt-1">
+          {scenario.key_factors.map((f, i) => (
+            <li key={i} className="flex items-start gap-1.5 text-xs text-zinc-400">
+              <span className={`mt-1 shrink-0 w-1 h-1 rounded-full ${s.dot}`} />
+              {f}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+export default function ScenarioCards({
+  bull,
+  base,
+  bear,
+  scenarios,
+  className = "",
+}: ScenarioCardsProps) {
+  // Normalise: prefer named bull/base/bear; fall back to scenarios array
+  let bullScenario = bull;
+  let baseScenario = base;
+  let bearScenario = bear;
+
+  if (!bullScenario && !baseScenario && !bearScenario && scenarios) {
+    // Fast Answer returns an array; try to map by label
+    for (const s of scenarios) {
+      const lbl = (s.label ?? "").toLowerCase();
+      if (lbl.includes("bull") || lbl.includes("construct")) bullScenario = s;
+      else if (lbl.includes("bear") || lbl.includes("caut")) bearScenario = s;
+      else baseScenario = s;
+    }
+  }
+
+  if (!bullScenario && !baseScenario && !bearScenario) return null;
+
+  return (
+    <div className={`space-y-3 ${className}`}>
+      <h4 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
+        Scenarios
+      </h4>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+        {bullScenario && <ScenarioCard scenario={bullScenario} variant="bull" />}
+        {baseScenario && <ScenarioCard scenario={baseScenario} variant="base" />}
+        {bearScenario && <ScenarioCard scenario={bearScenario} variant="bear" />}
+      </div>
+    </div>
+  );
+}
