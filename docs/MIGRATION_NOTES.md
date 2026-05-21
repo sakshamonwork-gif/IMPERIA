@@ -284,3 +284,96 @@ Total: **307 tests passing** (all Phase 1 + Phase 2 + Phase 3 tests pass)
 ### Documentation
 
 - `docs/AGENT_DEEP_SEARCH.md` -- full architecture reference
+
+---
+
+## Phase 4 Status
+
+Phase 4 is complete.
+
+### Query Router
+
+- `backend/tradingagents/core/query/query_router.py` -- deterministic keyword-based routing
+  (14 deep trigger patterns, 20 intent patterns, window detection, no LLM)
+
+### Services
+
+- `backend/tradingagents/services/fast_answer_service.py` -- lightweight deterministic synthesis,
+  never calls ExpertAgentRuntime, never returns DeepResearchResponse
+- `backend/tradingagents/services/deep_research_service.py` -- always calls ExpertAgentRuntime,
+  converts raw agent outputs to typed AgentOutput schema, extracts scenarios from balanced_thesis
+- `backend/tradingagents/services/chat_service.py` -- pure router (TickerResolver -> QueryRouter
+  -> FastAnswerService or DeepResearchService, never constructs DeepResearchResponse directly)
+- `backend/tradingagents/services/research_service.py` -- in-memory job store, event list,
+  synchronous execution (Phase 5 will add async workers)
+- `backend/tradingagents/services/stock_service.py` -- per-ticker data (summary, chart, news,
+  fundamentals, sentiment, earnings, filings)
+- `backend/tradingagents/services/market_service.py` -- market-wide summary via FRED
+- `backend/tradingagents/services/compare_service.py` -- multi-ticker comparison (max 5)
+- `backend/tradingagents/services/screener_service.py` -- NL screener stub (Phase 5)
+
+### API Layer
+
+- `backend/tradingagents/api/models.py` -- ChatRequest, WatchlistAddRequest (extra="forbid")
+- `backend/tradingagents/api/routes/chat.py` -- POST /api/chat, POST /api/chat/stream
+- `backend/tradingagents/api/routes/research.py` -- POST /api/research, GET /api/research/{id},
+  GET /api/research/{id}/stream
+- `backend/tradingagents/api/routes/stock.py` -- 7 GET endpoints (/summary, /chart, /news,
+  /fundamentals, /sentiment, /earnings, /filings)
+- `backend/tradingagents/api/routes/market.py` -- GET /api/market/summary
+- `backend/tradingagents/api/routes/compare.py` -- POST /api/compare
+- `backend/tradingagents/api/routes/screener.py` -- POST /api/screener/nl
+- `backend/tradingagents/api/routes/watchlist.py` -- GET/POST /api/watchlist,
+  DELETE /api/watchlist/{ticker}
+- `backend/api.py` -- FastAPI app with CORS, generic error handler, all 7 routers (23 routes)
+
+### Infrastructure
+
+- `backend/tradingagents/infra/watchlist.py` -- in-memory watchlist (ticker-only, no portfolio
+  fields; `clear_watchlist()` for test isolation)
+
+### Tests
+
+- `backend/tests/test_chat_service_routing.py` -- routing invariants, fast mode never calls
+  runtime, deep mode always calls runtime, ChatService source never constructs DeepResearchResponse
+- `backend/tests/test_fast_answer_service.py` -- response shape, no advice language, no
+  ExpertAgentRuntime import, runtime not triggered
+- `backend/tests/test_deep_research_service.py` -- all 14 agents present, evidence_auditor last,
+  ExpertAgentRuntime.run() called (spy), scenarios populated
+- `backend/tests/test_api_routes.py` -- all routes 200, not_investment_advice, mode fields,
+  422 on invalid input
+- `backend/tests/test_watchlist_no_portfolio.py` -- CRUD, no portfolio fields in responses,
+  extra fields (shares, cost_basis) rejected 422, entry has only ticker+added_at
+- `backend/tests/test_deep_search_orchestration.py` -- end-to-end pipeline: ChatService ->
+  DeepResearchService -> ExpertAgentRuntime -> 14 agents -> DeepResearchResponse,
+  evidence_auditor always last, synthesizer before auditor, not_investment_advice top-level,
+  final_report from research_synthesizer not a generic LLM string
+
+Total: **437 tests passing** (all Phase 1 + Phase 2 + Phase 3 + Phase 4 tests pass)
+
+### Documentation
+
+- `docs/ARCHITECTURE.md` -- full architecture reference: system layers, two research modes,
+  data flow diagrams, API routes table, streaming events, environment variables
+
+### Architecture invariants enforced in Phase 4
+
+- ChatService never constructs DeepResearchResponse directly (structurally impossible)
+- FastAnswerService never imports or calls ExpertAgentRuntime
+- Deep Search: every mode="deep" request goes through ExpertAgentRuntime and all 14 agents
+- WatchlistAddRequest rejects portfolio fields at schema level (extra="forbid")
+- Watchlist entries contain only `ticker` and `added_at` -- no holdings, cost basis, allocation
+- CORS restricts origins to localhost dev origins (configurable via env var)
+- Generic error handler never exposes stack traces or secret values in error responses
+- Every API response includes `not_investment_advice: true`
+
+### Modules intentionally not migrated in Phase 4
+
+| Source path | Reason |
+|---|---|
+| `tradingagents/api/routes/portfolio.py` | Portfolio MVP -- out of scope |
+| `tradingagents/infra/db/portfolio.py` | Portfolio DB -- out of scope |
+| `tradingagents/infra/db/usage.py` | Agent run metrics DB -- Phase 5 |
+| `tradingagents/infra/llm/llm_client.py` | LLM client -- Phase 5 |
+| `tradingagents/services/chart_service.py` | Frontend-only chart helpers -- Phase 5 |
+| ResearchService async workers | Sync execution in Phase 4; async in Phase 5 |
