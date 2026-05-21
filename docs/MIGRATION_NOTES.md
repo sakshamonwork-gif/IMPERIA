@@ -377,3 +377,44 @@ Total: **437 tests passing** (all Phase 1 + Phase 2 + Phase 3 + Phase 4 tests pa
 | `tradingagents/infra/llm/llm_client.py` | LLM client -- Phase 5 |
 | `tradingagents/services/chart_service.py` | Frontend-only chart helpers -- Phase 5 |
 | ResearchService async workers | Sync execution in Phase 4; async in Phase 5 |
+
+---
+
+## Phase 6 Status
+
+Phase 6 is complete.
+
+### Services Improved
+
+- `backend/tradingagents/services/compare_service.py` -- full structured comparison table
+  (19 dimension rows: overview, valuation, growth, margins, capital efficiency, risk, context)
+  with real provider data, citations, neutral research language
+- `backend/tradingagents/services/screener_service.py` -- richer stub database (11 research
+  candidates) with keyword/tag scoring, frontend-compatible ScreenerResult schema, neutral
+  language ("research candidates", "matched criteria", not "best buy")
+
+### Documentation Created
+
+- `docs/ENVIRONMENT.md` -- complete environment variable reference
+- `README.md` -- comprehensive project README (see below)
+
+### Audits Completed
+
+| Audit | Result |
+|---|---|
+| Safety audit (advice language in backend) | PASS -- only in test fixture strings and detection regex, not in output |
+| Safety audit (advice language in frontend) | PASS -- zero occurrences |
+| Portfolio audit | PASS -- no portfolio fields exposed in routes, schemas, or frontend |
+| Deep Search canonical path audit | PASS -- single path: ChatService -> DeepResearchService -> ExpertAgentRuntime |
+| Frontend provider audit | PASS -- lib/api.ts is the only fetch layer; no provider SDKs in frontend |
+
+### Final Test Results
+
+- Backend: **437 tests passing**, 0 failures
+- Frontend lint: **PASS** (0 errors, 0 warnings)
+- Frontend typecheck: **PASS** (0 TypeScript errors)
+- Frontend build: **PASS** (7 pages compiled)
+
+### Acceptance Criteria Status
+
+All 17 acceptance criteria met. See Final Project Report.

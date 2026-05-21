@@ -1,52 +1,357 @@
-# IMPERIA-clean
+# IMPERIA
 
-Research-only AI finance intelligence for normal investors.
+**Source-cited AI stock research for normal investors.**
 
-## What is IMPERIA?
+IMPERIA is a research-only AI finance application. A normal investor asks a stock question
+like "Why is NVDA moving today?" and receives a cited, evidence-backed answer with a
+price chart, movement drivers, news, macro context, sentiment, fundamentals, risks,
+bull/base/bear scenarios, and follow-up questions.
 
-IMPERIA answers stock research questions with cited, evidence-backed responses.
-It is not a trading bot, portfolio manager, or buy/sell signal service.
+IMPERIA is not a trading bot, portfolio manager, or buy/sell signal service.
+Every response includes `not_investment_advice: true`.
 
-## Two Research Modes
+---
 
-**Fast Answer** -- Quick, evidence-first response with chart, news, fundamentals, sentiment, risks, and scenarios.
+## What IMPERIA Is
 
-**Deep Search** -- Full specialized-agent research mission across 14 expert agents: News, Price Action, Fundamentals, Valuation, Filings, Earnings, Macro, Sentiment, Risk, Scenario, Insider, Research Factors, Final Report, and Evidence Auditor.
+- A research tool for individual investors
+- Source-cited, evidence-first responses
+- Two research modes: Fast Answer and Deep Search
+- Powered by 14 specialized AI research agents for Deep Search
+- Clean dark UI, normal-investor-friendly language
 
-## Setup
+## What IMPERIA Is Not
 
-```bash
-cp .env.example .env
-# Fill in only the keys you have
+- Not a trading bot
+- Not a portfolio manager
+- Not a buy/sell/hold recommendation system
+- Not a generic AI chatbot
+- Not a brokerage integration
+- Not personalized investment advice
+
+---
+
+## MVP Features
+
+| Feature | Description |
+|---|---|
+| Fast Answer | Quick cited response: chart, news, drivers, fundamentals, risks, scenarios |
+| Deep Search | 14 specialized agent pipeline: evidence collection, synthesis, evidence audit |
+| Stock page | Per-ticker: price, chart, news, fundamentals, sentiment, earnings, filings |
+| Compare | Side-by-side fundamental comparison of 2-5 tickers |
+| Screener | Natural-language research candidate discovery |
+| Watchlist | Add/remove tickers (no portfolio features) |
+
+---
+
+## Architecture Overview
+
+```
+Browser / Next.js frontend
+        |
+        | HTTP (JSON only) -- lib/api.ts is the only fetch layer
+        |
+FastAPI backend (api.py)
+        |
+   ┌────┴─────────────────────────────────────────────────────────┐
+   │                                                               │
+   │  ChatService  ──────────► FastAnswerService                  │
+   │       │                        │                             │
+   │       │                    EvidenceService                   │
+   │       │                   (fast bundle)                      │
+   │       │                                                       │
+   │       └──────────► DeepResearchService                       │
+   │                         │                                    │
+   │                    EvidenceService                           │
+   │                   (deep bundle)                              │
+   │                         │                                    │
+   │                   ExpertAgentRuntime                         │
+   │                  (14 specialized agents)                     │
+   │                                                               │
+   └───────────────────────────────────────────────────────────────┘
+        |
+   Provider layer (yfinance, FRED, Finnhub, SEC EDGAR, ...)
 ```
 
-### Backend
+**Frontend rule**: The frontend never calls yfinance, SEC, FRED, LLM APIs, or any external
+data provider directly. All data flows through the FastAPI backend.
+
+---
+
+## Fast Answer
+
+Fast Answer produces a quick, evidence-backed response to a stock question.
+
+**Path:**
+```
+user question
+  -> ChatService (mode="fast")
+  -> FastAnswerService
+  -> TickerResolver
+  -> QueryRouter
+  -> EvidenceService.build_fast_evidence()
+      -> get_quote()
+      -> get_profile()
+      -> get_news()
+  -> lightweight deterministic synthesis
+  -> FastAnswerResponse (answer, takeaways, drivers, chart, risks, scenarios, citations)
+```
+
+**Fast Answer never calls ExpertAgentRuntime.**
+**Fast Answer never returns DeepResearchResponse.**
+
+---
+
+## Deep Search
+
+Deep Search is the flagship feature. It runs 14 specialized AI research agents,
+each analyzing a specific evidence dimension, then synthesizes the findings into a
+fully cited research report with an evidence audit.
+
+**Path:**
+```
+user question
+  -> ChatService (mode="deep")
+  -> DeepResearchService
+  -> TickerResolver
+  -> QueryRouter
+  -> EvidenceService.build_deep_evidence()
+      -> all providers (market, news, macro, fundamentals,
+         filings, earnings, sentiment, insider, ...)
+  -> ExpertAgentRuntime.run()
+      -> price_action       (1)
+      -> news_event         (2)
+      -> market_context     (3)
+      -> sentiment          (4)
+      -> fundamentals       (5)
+      -> earnings           (6)
+      -> sec_filings        (7)
+      -> valuation          (8)
+      -> insider_institutional (9)
+      -> research_factors   (10)
+      -> risk               (11)
+      -> balanced_thesis    (12)
+      -> research_synthesizer  (13) -- LLM-patchable for prose quality
+      -> evidence_auditor      (14) -- always last, always deterministic
+  -> DeepResearchResponse (agent_outputs, agent_trace, executive_summary,
+                           bull/base/bear, risks, citations, data_quality)
+```
+
+**Deep Search is never:** `user question -> generic LLM call -> answer`
+
+This invariant is enforced structurally:
+- `ChatService` cannot construct `DeepResearchResponse` directly
+- `FastAnswerService` does not import `ExpertAgentRuntime`
+- `DeepResearchService` always calls `ExpertAgentRuntime.run()`
+
+---
+
+## Specialized Agents
+
+| # | Agent ID | User-Facing Name | Purpose |
+|---|---|---|---|
+| 1 | `price_action` | Price Action Agent | Quote, volume, unusual movement detection |
+| 2 | `news_event` | News Agent | Material news, catalysts, headline analysis |
+| 3 | `market_context` | Macro & Market Agent | FRED macro indicators, sector context |
+| 4 | `sentiment` | Sentiment Agent | News/social sentiment scoring |
+| 5 | `fundamentals` | Fundamentals Agent | Revenue, EPS, margins, growth rates |
+| 6 | `earnings` | Earnings Agent | Earnings history, beat/miss, guidance |
+| 7 | `sec_filings` | Filings Agent | 10-K/10-Q/8-K regulatory filings |
+| 8 | `valuation` | Valuation Agent | P/E, P/B, EV/EBITDA, DCF context |
+| 9 | `insider_institutional` | Insider & Institutional Agent | Form 4 trades, 13-F holdings |
+| 10 | `research_factors` | Research Factors Agent | Analyst coverage, factor signals |
+| 11 | `risk` | Risk Agent | Top risks: macro, regulatory, competitive |
+| 12 | `balanced_thesis` | Scenario Agent | Bull/base/bear scenario framework |
+| 13 | `research_synthesizer` | Final Report Agent | Executive summary, synthesized findings |
+| 14 | `evidence_auditor` | Evidence Auditor | Fabrication check, advice language check |
+
+**Agent contract:**
+- Each agent is a pure function: `run(bundle: dict, upstream: dict) -> dict`
+- Every agent output includes `not_investment_advice: True`
+- Evidence Auditor always runs last and is never LLM-refined
+- Research Synthesizer is the only agent LLM-refined by default
+
+---
+
+## Research-Only Safety Boundary
+
+| Rule | Where enforced |
+|---|---|
+| `not_investment_advice: true` in all responses | Pydantic schemas (Literal[True]) + every agent |
+| No advice language in output | `safety.py` regex + Evidence Auditor check |
+| No portfolio fields in watchlist | `WatchlistAddRequest` extra="forbid" |
+| Frontend never calls external APIs | Architecture (frontend -> FastAPI only) |
+| No secrets in error responses | generic_error_handler in api.py |
+| No secrets committed | .gitignore + .env.example blanks only |
+
+---
+
+## Backend Setup
+
+### Requirements
+
+- Python 3.11+
+- [uv](https://docs.astral.sh/uv/) (recommended) or pip
+
+### Install
 
 ```bash
 cd backend
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-uvicorn api:app --reload
+uv sync
+# or: pip install -r requirements.txt
+```
+
+### Configure
+
+```bash
+cp .env.example .env
+# Edit .env -- all keys are optional
+```
+
+Minimum for demo mode (no API keys needed):
+```
+IMPERIA_DEMO_MODE=true
+```
+
+### Run
+
+```bash
+cd backend
+uv run uvicorn api:app --reload --port 8000
+# or: uvicorn api:app --reload --port 8000
+```
+
+API available at `http://localhost:8000`
+Health check: `GET http://localhost:8000/health`
+
+---
+
+## Frontend Setup
+
+### Requirements
+
+- Node.js 18+
+- npm 9+
+
+### Install
+
+```bash
+cd frontend
+npm install
+```
+
+### Configure
+
+```bash
+cp .env.local.example .env.local
+# Edit if backend runs on a different URL
+```
+
+Default: `NEXT_PUBLIC_API_URL=http://localhost:8000`
+
+### Run
+
+```bash
+cd frontend
+npm run dev
+```
+
+App available at `http://localhost:3000`
+
+---
+
+## Environment Variables
+
+See `docs/ENVIRONMENT.md` for the full reference.
+
+Key variables:
+
+| Variable | Default | Description |
+|---|---|---|
+| `IMPERIA_DEMO_MODE` | `false` | Use deterministic fixtures (no live API calls) |
+| `ANTHROPIC_API_KEY` | -- | LLM refinement for Research Synthesizer Agent |
+| `FRED_API_KEY` | -- | Macro data from FRED |
+| `IMPERIA_AGENT_LLM_REFINEMENT` | `synthesis_only` | Controls LLM refinement scope |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Frontend -> backend URL |
+
+---
+
+## Run Tests
+
+### Backend (all 437 tests)
+
+```bash
+cd backend
+uv run pytest                    # all tests
+uv run pytest --tb=short -q      # compact output
+uv run pytest tests/test_deep_search_orchestration.py  # Deep Search invariants
 ```
 
 ### Frontend
 
 ```bash
 cd frontend
-npm install
-npm run dev
+npm run lint        # ESLint
+npm run typecheck   # TypeScript
+npm run build       # Production build
 ```
 
-### Tests
+---
 
-```bash
-cd backend
-python -m pytest tests/
-```
+## Primary Demo
+
+1. Start the backend: `cd backend && uv run uvicorn api:app --reload --port 8000`
+2. Start the frontend: `cd frontend && npm run dev`
+3. Open `http://localhost:3000`
+4. Click "Why is NVDA moving today?" in suggested prompts
+5. Click **Fast Answer** -- get cited response with chart, news, drivers
+6. Click **Deep Search** -- navigate to `/research`, run 14-agent pipeline
+
+---
+
+## Known Limitations
+
+| Limitation | Impact | Phase |
+|---|---|---|
+| SEC filings, earnings, sentiment, insider providers are stubs | Deep Search agents use demo data for these dimensions | Phase 7 |
+| ResearchService is synchronous | Large requests block event loop; no background workers | Phase 7 |
+| NL screener is keyword-matching against stub database | Not live screening against all US equities | Phase 7 |
+| No persistent watchlist storage | Watchlist resets on server restart (in-memory) | Phase 7 |
+| Chart streaming (SSE) not implemented | Research progress is polled, not streamed | Phase 7 |
+| No authentication | Single-user local deployment only | Phase 7+ |
+
+---
+
+## Future Improvements
+
+1. **Live provider data** -- Implement SEC EDGAR, earnings, Form 4, sentiment providers
+2. **Async research workers** -- Background thread pool for concurrent Deep Search jobs
+3. **SSE streaming** -- Real-time agent progress streaming to frontend
+4. **Persistent watchlist** -- SQLite-backed watchlist with user sessions
+5. **Live NL screener** -- Real filtering against a live ticker universe
+6. **PDF/export** -- Export Deep Search reports as PDF
+7. **Caching layer** -- Redis or SQLite caching for repeated questions
+8. **Authentication** -- User sessions for personalized watchlist and history
+
+---
+
+## Documentation
+
+| Doc | Contents |
+|---|---|
+| `docs/ARCHITECTURE.md` | System layers, data flow, API routes, streaming events |
+| `docs/AGENT_DEEP_SEARCH.md` | Agent list, contracts, execution order, citation rules |
+| `docs/ENVIRONMENT.md` | All environment variables, provider fallbacks, security rules |
+| `docs/IMPERIA_PRODUCT_DIRECTION.md` | Product goals, what IMPERIA is and is not |
+| `docs/MIGRATION_NOTES.md` | Phase-by-phase build log, what was migrated and why |
+
+---
 
 ## Disclaimer
 
-IMPERIA is an educational research tool. It is not financial advice,
-not an investment recommendation, and not a trading instruction.
-Every response includes `not_investment_advice: true`.
+IMPERIA is an educational research tool for informational purposes only.
+It does not provide investment advice, financial recommendations, or trading signals.
+All information should be independently verified before making any financial decision.
+Past data does not guarantee future results.
+
+Every API response includes `"not_investment_advice": true`.
