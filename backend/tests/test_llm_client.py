@@ -158,3 +158,77 @@ class TestLLMClientComplete:
 
         for record in caplog.records:
             assert secret_key not in record.getMessage()
+
+
+class TestLLMClientCompleteJson:
+    def test_complete_json_returns_parsed_object(self):
+        import sys
+
+        from tradingagents.infra.llm.llm_client import LLMClient
+
+        client = LLMClient(
+            provider="deepseek",
+            api_key="test_key",
+            model="deepseek-chat",
+            base_url="https://api.deepseek.com",
+        )
+
+        mock_response = MagicMock()
+        mock_response.choices = [MagicMock()]
+        mock_response.choices[0].message.content = '{"summary": "Structured result"}'
+
+        mock_openai_module = MagicMock()
+        mock_openai_module.OpenAI.return_value.chat.completions.create.return_value = mock_response
+
+        with patch.dict(sys.modules, {"openai": mock_openai_module}):
+            result = client.complete_json(system_prompt="Return JSON.", user_payload={"schema": {"type": "object"}})
+
+        assert result == {"summary": "Structured result"}
+
+    def test_complete_json_empty_response_returns_safe_error(self):
+        import sys
+
+        from tradingagents.infra.llm.llm_client import LLMClient
+
+        client = LLMClient(provider="deepseek", api_key="test_key", model="deepseek-chat")
+        mock_response = MagicMock()
+        mock_response.choices = [MagicMock()]
+        mock_response.choices[0].message.content = ""
+
+        mock_openai_module = MagicMock()
+        mock_openai_module.OpenAI.return_value.chat.completions.create.return_value = mock_response
+
+        with patch.dict(sys.modules, {"openai": mock_openai_module}):
+            result = client.complete_json(system_prompt="Return JSON.", user_payload={})
+
+        assert result == {"__llm_error__": "empty_response"}
+
+    def test_complete_json_markdown_response_returns_safe_error(self):
+        import sys
+
+        from tradingagents.infra.llm.llm_client import LLMClient
+
+        client = LLMClient(provider="deepseek", api_key="test_key", model="deepseek-chat")
+        mock_response = MagicMock()
+        mock_response.choices = [MagicMock()]
+        mock_response.choices[0].message.content = '```json\n{"summary": "Nope"}\n```'
+
+        mock_openai_module = MagicMock()
+        mock_openai_module.OpenAI.return_value.chat.completions.create.return_value = mock_response
+
+        with patch.dict(sys.modules, {"openai": mock_openai_module}):
+            result = client.complete_json(system_prompt="Return JSON.", user_payload={})
+
+        assert result == {"__llm_error__": "malformed_json"}
+
+    def test_get_llm_client_prefers_explicit_llm_config(self, monkeypatch):
+        monkeypatch.setenv("LLM_PROVIDER", "deepseek")
+        monkeypatch.setenv("LLM_API_KEY", "generic_test_key_12345678")
+        monkeypatch.setenv("LLM_MODEL", "generic-model")
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "deepseek_test_key_12345678")
+
+        from tradingagents.infra.llm.llm_client import get_llm_client
+
+        client = get_llm_client()
+        assert client.provider == "deepseek"
+        assert client.model == "generic-model"

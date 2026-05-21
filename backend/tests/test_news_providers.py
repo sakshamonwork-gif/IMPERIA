@@ -5,7 +5,7 @@ All HTTP calls are mocked -- no real API calls.
 
 from __future__ import annotations
 
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pytest
 
@@ -18,6 +18,7 @@ def demo_mode(monkeypatch):
 class TestNewsApiProvider:
     def test_returns_empty_when_key_not_configured(self, monkeypatch):
         monkeypatch.delenv("NEWS_API_KEY", raising=False)
+        monkeypatch.delenv("NEWSAPI_API_KEY", raising=False)
 
         from tradingagents.providers.newsapi import get_newsapi_articles
 
@@ -158,7 +159,7 @@ class TestTavilyProvider:
     def test_search_returns_results_on_success(self, monkeypatch):
         monkeypatch.setenv("TAVILY_API_KEY", "tvly_test_key_12345678")
 
-        mock_data = {
+        mock_response_data = {
             "results": [
                 {
                     "title": "NVIDIA Q3 Earnings Beat",
@@ -169,7 +170,13 @@ class TestTavilyProvider:
             ],
         }
 
-        with patch("tradingagents.infra.http.safe_get_json", return_value=mock_data):
+        # Tavily uses POST -- mock requests.post
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = mock_response_data
+        mock_resp.raise_for_status.return_value = None
+
+        with patch("requests.post", return_value=mock_resp):
             from tradingagents.providers.tavily import search_tavily
 
             result = search_tavily("NVDA stock news", max_results=5)

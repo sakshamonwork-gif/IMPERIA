@@ -1,16 +1,17 @@
-"""LLM client for IMPERIA agent prose refinement.
+"""LLM client for IMPERIA specialist-agent reasoning.
 
 Provider priority: DeepSeek -> Anthropic -> OpenAI.
 Falls back gracefully when no keys are configured.
 
-Used exclusively by ExpertAgentRuntime._apply_llm_patch() to optionally
-improve prose quality for the research_synthesizer agent.
+Used by ExpertAgentRuntime to optionally request structured JSON reasoning
+from configured LLM providers.
 
 Research-only. Never generates buy/sell/hold signals.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 from typing import Any
@@ -23,7 +24,8 @@ _DEEPSEEK_BASE = "https://api.deepseek.com"
 class LLMClient:
     """Provider-neutral LLM client.
 
-    Exposes a single ``complete(prompt, *, max_tokens)`` method.
+    Exposes text completion for legacy callers and JSON completion for
+    strict specialist-agent reasoning.
     """
 
     def __init__(self, provider: str, api_key: str, model: str, base_url: str | None = None):
@@ -49,6 +51,55 @@ class LLMClient:
             logger.debug("llm_client complete failed provider=%s error=%s", self.provider, type(exc).__name__)
             return ""
 
+    def complete_json(
+        self,
+        *,
+        system_prompt: str,
+        user_payload: dict[str, Any],
+        max_tokens: int = 1200,
+        temperature: float = 0.1,
+    ) -> dict[str, Any]:
+        """Return a parsed JSON object or safe failure metadata.
+
+        Raw model text is intentionally not surfaced to callers on failure.
+        """
+        try:
+            if self.provider in ("deepseek", "openai"):
+                raw = self._complete_openai_compat_json(
+                    system_prompt=system_prompt,
+                    user_payload=user_payload,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                )
+            elif self.provider == "anthropic":
+                raw = self._complete_anthropic_json(
+                    system_prompt=system_prompt,
+                    user_payload=user_payload,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                )
+            else:
+                logger.debug("llm_client unknown provider=%s", self.provider)
+                return {"__llm_error__": "unknown_provider"}
+        except Exception as exc:
+            logger.debug("llm_client complete_json failed provider=%s error=%s", self.provider, type(exc).__name__)
+            return {"__llm_error__": "request_failed"}
+
+        if not raw or not raw.strip():
+            return {"__llm_error__": "empty_response"}
+
+        text = raw.strip()
+        if text.startswith("```") or text.endswith("```"):
+            return {"__llm_error__": "malformed_json"}
+
+        try:
+            parsed = json.loads(text)
+        except json.JSONDecodeError:
+            return {"__llm_error__": "malformed_json"}
+        if not isinstance(parsed, dict):
+            return {"__llm_error__": "malformed_json"}
+        return parsed
+
     def _complete_openai_compat(self, prompt: str, *, max_tokens: int) -> str:
         """OpenAI-compatible completion (DeepSeek / OpenAI)."""
         try:
@@ -71,6 +122,39 @@ class LLMClient:
         content = response.choices[0].message.content
         return content or ""
 
+    def _complete_openai_compat_json(
+        self,
+        *,
+        system_prompt: str,
+        user_payload: dict[str, Any],
+        max_tokens: int,
+        temperature: float,
+    ) -> str:
+        """OpenAI-compatible JSON completion (DeepSeek / OpenAI)."""
+        try:
+            from openai import OpenAI  # type: ignore[import]
+        except ImportError:
+            logger.debug("openai package not installed; LLM refinement unavailable")
+            return ""
+
+        kwargs: dict[str, Any] = {"api_key": self._api_key}
+        if self._base_url:
+            kwargs["base_url"] = self._base_url
+
+        client = OpenAI(**kwargs)
+        response = client.chat.completions.create(
+            model=self.model,
+            messages=[
+                {"role": "system", "content": f"{system_prompt}\nReturn valid JSON only."},
+                {"role": "user", "content": json.dumps(user_payload, default=str)},
+            ],
+            max_tokens=max_tokens,
+            temperature=temperature,
+            response_format={"type": "json_object"},
+        )
+        content = response.choices[0].message.content
+        return content or ""
+
     def _complete_anthropic(self, prompt: str, *, max_tokens: int) -> str:
         """Anthropic Claude completion."""
         try:
@@ -88,11 +172,37 @@ class LLMClient:
         content = message.content[0].text if message.content else ""
         return content or ""
 
+    def _complete_anthropic_json(
+        self,
+        *,
+        system_prompt: str,
+        user_payload: dict[str, Any],
+        max_tokens: int,
+        temperature: float,
+    ) -> str:
+        """Anthropic JSON completion."""
+        try:
+            import anthropic  # type: ignore[import]
+        except ImportError:
+            logger.debug("anthropic package not installed; LLM refinement unavailable")
+            return ""
+
+        client = anthropic.Anthropic(api_key=self._api_key)
+        message = client.messages.create(
+            model=self.model,
+            max_tokens=max_tokens,
+            temperature=temperature,
+            system=f"{system_prompt}\nReturn valid JSON only.",
+            messages=[{"role": "user", "content": json.dumps(user_payload, default=str)}],
+        )
+        content = message.content[0].text if message.content else ""
+        return content or ""
+
 
 def get_llm_client() -> LLMClient:
     """Return a configured LLM client using the best available provider.
 
-    Priority: DeepSeek -> Anthropic -> OpenAI.
+    Priority: explicit LLM_* config -> DeepSeek -> Anthropic -> OpenAI.
     Raises RuntimeError if no LLM provider is configured.
     """
     from tradingagents.infra.config import (
@@ -102,6 +212,24 @@ def get_llm_client() -> LLMClient:
         has_anthropic,
         has_openai,
     )
+
+    generic_key = os.getenv("LLM_API_KEY")
+    generic_provider = os.getenv("LLM_PROVIDER")
+    if generic_key and generic_provider:
+        provider = generic_provider.strip().lower()
+        model = os.getenv("LLM_MODEL") or (
+            get_deepseek_model() if provider == "deepseek" else "gpt-4o-mini"
+        )
+        base_url = os.getenv("LLM_BASE_URL")
+        if provider == "deepseek" and not base_url:
+            base_url = _DEEPSEEK_BASE
+        logger.debug("llm_client using explicit provider=%s model=%s", provider, model)
+        return LLMClient(
+            provider=provider,
+            api_key=generic_key,
+            model=model,
+            base_url=base_url or None,
+        )
 
     if has_deepseek():
         key = get_deepseek_api_key()

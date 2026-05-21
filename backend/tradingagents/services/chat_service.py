@@ -107,16 +107,43 @@ class ChatService:
 
 
 def _extract_ticker_from_question(question: str) -> Any:
-    """Attempt to extract a ticker from the question text."""
+    """Attempt to extract a ticker or company name from the question text.
+
+    Resolution order:
+    1. Uppercase ticker patterns (1-5 chars: NVDA, AAPL, AMD)
+    2. Individual words as company-name lookup (Microsoft, NVIDIA, Tesla)
+    3. Bigrams as company-name lookup (Advanced Micro, Meta Platforms)
+    """
     import re
-    # Look for 1-5 uppercase letters that look like tickers
+
+    # 1. Uppercase ticker patterns (strict: 1-5 alpha chars)
     matches = re.findall(r'\b([A-Z]{1,5})\b', question.upper())
-    # Filter common English words that look like tickers
     _skip = {"A", "I", "IT", "ON", "AT", "IN", "OR", "BE", "BY", "THE", "FOR",
-              "IS", "NOT", "OF", "IF", "UP", "AI", "DO", "SO", "US", "AN", "NO"}
+              "IS", "NOT", "OF", "IF", "UP", "AI", "DO", "SO", "US", "AN", "NO",
+              "WHY", "HOW", "WHAT", "WHEN", "WHERE", "WHO", "WILL", "CAN", "TO",
+              "ITS", "MY", "ME", "DO", "GET", "SET", "NEW", "ALL", "AND", "NET",
+              "NOW", "KEY", "TOP", "WAY", "BUY", "ASK", "BID", "LOW", "HIGH",
+              "ETF", "CEO", "CFO", "COO", "GDP", "CPI", "IPO", "EPS", "PE",
+              "YOY", "QOQ", "YTD", "TTM"}
     for candidate in matches:
         if candidate not in _skip and len(candidate) >= 2:
             resolved = resolve_ticker(candidate)
-            if resolved and resolved.resolved_ticker and not resolved.resolved_ticker.startswith("UNKNOWN"):
+            if resolved and resolved.resolved_ticker and resolved.resolved_ticker != "UNKNOWN":
                 return resolved
+
+    # 2. Scan individual words for company name matches
+    words = re.findall(r'\b[A-Za-z][A-Za-z0-9&]+\b', question)
+    for word in words:
+        resolved = resolve_ticker(word)
+        if resolved and resolved.resolved_ticker and resolved.resolved_ticker != "UNKNOWN":
+            if resolved.confidence >= 0.8:
+                return resolved
+
+    # 3. Scan bigrams (two consecutive capitalized words)
+    bigram_pattern = re.findall(r'\b([A-Z][a-z]+ [A-Z][a-z]+)\b', question)
+    for bigram in bigram_pattern:
+        resolved = resolve_ticker(bigram)
+        if resolved and resolved.resolved_ticker and resolved.resolved_ticker != "UNKNOWN":
+            return resolved
+
     return None

@@ -76,6 +76,7 @@ class TestHasHelpers:
 
     def test_has_newsapi_returns_false_when_unset(self, monkeypatch):
         monkeypatch.delenv("NEWS_API_KEY", raising=False)
+        monkeypatch.delenv("NEWSAPI_API_KEY", raising=False)
 
         from tradingagents.infra.config import has_newsapi
 
@@ -144,14 +145,14 @@ class TestGetters:
 
         from tradingagents.infra.config import get_deepseek_model
 
-        assert get_deepseek_model() == "deepseek-v4-pro"
+        assert get_deepseek_model() == "deepseek-chat"
 
     def test_get_deepseek_fast_model_defaults(self, monkeypatch):
         monkeypatch.delenv("DEEPSEEK_FAST_MODEL", raising=False)
 
         from tradingagents.infra.config import get_deepseek_fast_model
 
-        assert get_deepseek_fast_model() == "deepseek-v4-flash"
+        assert get_deepseek_fast_model() == "deepseek-chat"
 
     def test_get_deepseek_model_uses_env_var(self, monkeypatch):
         monkeypatch.setenv("DEEPSEEK_MODEL", "my-custom-model")
@@ -169,6 +170,7 @@ class TestGetters:
 
     def test_get_newsapi_key_returns_none_when_unset(self, monkeypatch):
         monkeypatch.delenv("NEWS_API_KEY", raising=False)
+        monkeypatch.delenv("NEWSAPI_API_KEY", raising=False)
 
         from tradingagents.infra.config import get_newsapi_key
 

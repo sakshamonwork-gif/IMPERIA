@@ -72,7 +72,8 @@ def get_eodhd_api_key() -> str | None:
 
 
 def get_newsapi_key() -> str | None:
-    return get_env_optional("NEWS_API_KEY")
+    # Accept both NEWS_API_KEY and NEWSAPI_API_KEY spellings
+    return get_env_optional("NEWS_API_KEY") or get_env_optional("NEWSAPI_API_KEY")
 
 
 def get_newsdata_key() -> str | None:
@@ -95,11 +96,11 @@ def get_deepseek_api_key() -> str | None:
 
 
 def get_deepseek_model() -> str:
-    return os.getenv("DEEPSEEK_MODEL", "deepseek-v4-pro")
+    return os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
 
 
 def get_deepseek_fast_model() -> str:
-    return os.getenv("DEEPSEEK_FAST_MODEL", "deepseek-v4-flash")
+    return os.getenv("DEEPSEEK_FAST_MODEL", "deepseek-chat")
 
 
 # ── has_*() helpers -- return True if a key is non-empty and not a placeholder ──

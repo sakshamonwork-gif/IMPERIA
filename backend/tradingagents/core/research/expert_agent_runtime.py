@@ -20,7 +20,6 @@ always runs last regardless of LLM availability or errors upstream.
 
 from __future__ import annotations
 
-import json
 import logging
 import os
 import time
@@ -28,7 +27,29 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from tradingagents.schemas.research import EvidenceBundle
+from tradingagents.core.agents.adapters import adapt_agent_output
+from tradingagents.core.agents.evidence_packets import (
+    build_balanced_thesis_packet,
+    build_earnings_packet,
+    build_evidence_auditor_packet,
+    build_filings_packet,
+    build_fundamentals_packet,
+    build_insider_institutional_packet,
+    build_market_context_packet,
+    build_news_packet,
+    build_price_action_packet,
+    build_research_factors_packet,
+    build_research_synthesizer_packet,
+    build_risk_packet,
+    build_sentiment_packet,
+    build_valuation_packet,
+)
 from tradingagents.core.agents.registry import AgentRegistry, AGENT_FUNCTIONS
+from tradingagents.core.agents.specs import AGENT_SPECS, AgentSpec
+from tradingagents.core.agents.validation import (
+    validate_agent_citations,
+    validate_no_investment_advice,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -37,14 +58,9 @@ _REGISTRY = AgentRegistry()
 # Controls which agents may receive LLM refinement.
 # "synthesis_only" (default): only research_synthesizer
 # "all": all patchable agents
+# "selected": comma-separated IMPERIA_AGENT_LLM_SELECTED agent IDs
 # "none": no LLM refinement
 _DEFAULT_LLM_REFINEMENT = "synthesis_only"
-
-# Fields that the LLM patch prompt is allowed to modify.
-# The LLM may only improve prose quality -- it must not alter
-# citations, confidence scores, warnings, or structured data.
-_PATCHABLE_FIELDS = {"summary", "key_findings", "executive_summary",
-                     "what_happened", "why_it_matters", "final_research_summary"}
 
 
 def _utc_iso() -> str:
@@ -54,11 +70,19 @@ def _utc_iso() -> str:
 def _is_llm_configured() -> bool:
     """Return True if at least one LLM provider key appears to be set."""
     keys = [
+        os.getenv("LLM_API_KEY", ""),
         os.getenv("ANTHROPIC_API_KEY", ""),
         os.getenv("OPENAI_API_KEY", ""),
         os.getenv("DEEPSEEK_API_KEY", ""),
     ]
-    return any(k and len(k) > 8 and not k.startswith("your_") and not k.startswith("sk-placeholder") for k in keys)
+    return any(_looks_like_real_key(k) for k in keys)
+
+
+def _looks_like_real_key(value: str | None) -> bool:
+    if not value:
+        return False
+    v = value.strip()
+    return bool(v) and len(v) > 8 and not v.startswith("your_") and not v.startswith("sk-placeholder")
 
 
 def _bundle_to_dict(bundle: EvidenceBundle, question: str) -> dict[str, Any]:
@@ -176,57 +200,232 @@ def _trace_event(event: str, agent_id: str | None, status: str, message: str, **
 
 
 def _llm_refinement_mode() -> str:
-    return os.getenv("IMPERIA_AGENT_LLM_REFINEMENT", _DEFAULT_LLM_REFINEMENT).strip().lower()
+    mode = os.getenv("IMPERIA_AGENT_LLM_REFINEMENT", _DEFAULT_LLM_REFINEMENT).strip().lower()
+    return mode if mode in {"none", "synthesis_only", "selected", "all"} else _DEFAULT_LLM_REFINEMENT
 
 
-def _should_refine(agent_id: str) -> bool:
+def _selected_llm_agents() -> set[str]:
+    raw = os.getenv("IMPERIA_AGENT_LLM_SELECTED", "")
+    return {part.strip() for part in raw.split(",") if part.strip()}
+
+
+def _should_refine(agent_id: str, spec: AgentSpec) -> bool:
     """Return True if this agent should receive LLM refinement."""
     if not _is_llm_configured():
         return False
-    if not _REGISTRY.is_llm_patchable(agent_id):
+    if not spec.allow_llm_reasoning:
         return False
     mode = _llm_refinement_mode()
     if mode == "none":
         return False
     if mode == "synthesis_only":
         return agent_id == "research_synthesizer"
+    if mode == "selected":
+        return agent_id in _selected_llm_agents()
     if mode == "all":
         return True
     return False
 
 
-def _apply_llm_patch(agent_id: str, deterministic: dict[str, Any], bundle_dict: dict[str, Any]) -> dict[str, Any]:
-    """Attempt to refine prose fields via LLM.
+_PACKET_BUILDERS: dict[str, Callable[..., dict[str, Any]]] = {
+    "price_action": build_price_action_packet,
+    "news_event": build_news_packet,
+    "market_context": build_market_context_packet,
+    "sentiment": build_sentiment_packet,
+    "fundamentals": build_fundamentals_packet,
+    "earnings": build_earnings_packet,
+    "sec_filings": build_filings_packet,
+    "valuation": build_valuation_packet,
+    "insider_institutional": build_insider_institutional_packet,
+    "research_factors": build_research_factors_packet,
+    "risk": build_risk_packet,
+    "balanced_thesis": build_balanced_thesis_packet,
+    "research_synthesizer": build_research_synthesizer_packet,
+    "evidence_auditor": build_evidence_auditor_packet,
+}
 
-    Falls back to deterministic output on any failure.
-    Only modifies _PATCHABLE_FIELDS -- never alters citations, warnings,
-    confidence scores, or the not_investment_advice flag.
-    """
+
+def _apply_agent_reasoning(
+    *,
+    agent_id: str,
+    deterministic: dict[str, Any],
+    bundle_dict: dict[str, Any],
+    upstream: dict[str, dict[str, Any]],
+    spec: AgentSpec,
+) -> dict[str, Any]:
+    """Validate deterministic output and optionally replace it with LLM reasoning."""
+    deterministic_model = adapt_agent_output(agent_id, deterministic, bundle_dict)
+    deterministic_output = deterministic_model.model_dump()
+    packet = _build_agent_packet(agent_id, bundle_dict, upstream)
+
+    if not _should_refine(agent_id, spec):
+        return deterministic_output
+
     try:
-        from tradingagents.infra.llm.llm_client import get_llm_client  # noqa: F401
+        from tradingagents.infra.llm.llm_client import get_llm_client
+
         client = get_llm_client()
-        prompt = (
-            f"You are a research editor. Improve the prose quality of the following "
-            f"research agent output fields. You may ONLY edit these fields: "
-            f"{sorted(_PATCHABLE_FIELDS)}. "
-            f"Do NOT change citations, warnings, confidence_score, not_investment_advice, "
-            f"or any other structured fields. "
-            f"Do NOT add investment advice, recommendations, or action language. "
-            f"Return a JSON object with only the fields you changed.\n\n"
-            f"Current output:\n{json.dumps(deterministic, indent=2)[:4000]}"
+    except Exception:
+        return deterministic_output
+
+    llm_json = client.complete_json(
+        system_prompt=_agent_system_prompt(spec),
+        user_payload={
+            "agent_id": agent_id,
+            "task": spec.task,
+            "prompt_version": spec.prompt_version,
+            "evidence_packet": packet,
+            "deterministic_output": deterministic_output,
+            "schema": spec.output_schema.model_json_schema(),
+            "return_json_only": True,
+        },
+        max_tokens=1600 if agent_id == "research_synthesizer" else 1200,
+        temperature=0.1,
+    )
+
+    if not isinstance(llm_json, dict):
+        return _llm_fallback(deterministic_output, "malformed_json", spec)
+
+    llm_error = llm_json.get("__llm_error__")
+    if llm_error:
+        reason = str(llm_error)
+        if reason not in {"empty_response", "malformed_json", "request_failed", "unknown_provider"}:
+            reason = "request_failed"
+        return _llm_fallback(deterministic_output, reason, spec)
+
+    candidate = {
+        **deterministic_output,
+        **llm_json,
+        "agent_id": agent_id,
+        "agent_name": deterministic_output.get("agent_name") or spec.agent_name,
+        "task": deterministic_output.get("task") or spec.task,
+        "status": "completed",
+        "reasoning_mode": "llm_reasoned",
+        "not_investment_advice": True,
+        "llm": {
+            "used": True,
+            "provider": getattr(client, "provider", None),
+            "model": getattr(client, "model", None),
+            "prompt_version": spec.prompt_version,
+            "fallback_reason": None,
+        },
+        "guardrails": {"passed": True, "violations": []},
+    }
+
+    try:
+        validated = spec.output_schema.model_validate(candidate).model_dump()
+    except Exception:
+        return _llm_fallback(deterministic_output, "schema_validation_failed", spec, client=client)
+
+    citation_violations = validate_agent_citations(
+        agent_id=agent_id,
+        output=validated,
+        allowed_citation_ids=_allowed_citation_ids(
+            packet,
+            upstream,
+            include_upstream="agent_outputs" in spec.allowed_source_types,
+        ),
+        require_material_claim_citations=spec.requires_claim_citations,
+    )
+    if citation_violations:
+        return _llm_fallback(
+            deterministic_output,
+            "citation_validation_failed",
+            spec,
+            client=client,
+            guardrail_violations=[],
         )
-        raw = client.complete(prompt, max_tokens=800)
-        patch = json.loads(raw)
-        result = dict(deterministic)
-        for field, value in patch.items():
-            if field in _PATCHABLE_FIELDS and isinstance(value, (str, list)):
-                result[field] = value
-        # Safety: always enforce not_investment_advice
-        result["not_investment_advice"] = True
-        return result
-    except Exception as exc:
-        logger.debug("LLM patch failed for %s -- using deterministic output: %s", agent_id, exc)
-        return deterministic
+
+    guardrail_violations = validate_no_investment_advice(validated)
+    if guardrail_violations:
+        return _llm_fallback(
+            deterministic_output,
+            "guardrail_validation_failed",
+            spec,
+            client=client,
+            guardrail_violations=guardrail_violations,
+        )
+
+    return validated
+
+
+def _build_agent_packet(agent_id: str, bundle_dict: dict[str, Any], upstream: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    builder = _PACKET_BUILDERS[agent_id]
+    if agent_id in {
+        "research_factors",
+        "risk",
+        "balanced_thesis",
+        "research_synthesizer",
+        "evidence_auditor",
+    }:
+        return builder(bundle_dict, upstream)
+    return builder(bundle_dict)
+
+
+def _allowed_citation_ids(
+    packet: dict[str, Any],
+    upstream: dict[str, dict[str, Any]],
+    *,
+    include_upstream: bool,
+) -> set[str]:
+    allowed = {str(cid) for cid in packet.get("allowed_citation_ids", []) if cid}
+    if not include_upstream:
+        return allowed
+    for output in upstream.values():
+        for field in ("citation_ids", "citations", "citations_used"):
+            values = output.get(field, [])
+            if isinstance(values, list):
+                allowed.update(str(value) for value in values if isinstance(value, str))
+    return allowed
+
+
+def _llm_fallback(
+    deterministic_output: dict[str, Any],
+    reason: str,
+    spec: AgentSpec,
+    *,
+    client: Any | None = None,
+    guardrail_violations: list[str] | None = None,
+) -> dict[str, Any]:
+    result = dict(deterministic_output)
+    warnings = list(result.get("warnings", []))
+    warning = f"llm_fallback:{reason}"
+    if warning not in warnings:
+        warnings.append(warning)
+    result.update(
+        {
+            "status": "llm_fallback",
+            "reasoning_mode": "llm_failed",
+            "warnings": warnings,
+            "not_investment_advice": True,
+            "llm": {
+                "used": False,
+                "provider": getattr(client, "provider", None),
+                "model": getattr(client, "model", None),
+                "prompt_version": spec.prompt_version,
+                "fallback_reason": reason,
+            },
+            "guardrails": {
+                "passed": not guardrail_violations,
+                "violations": guardrail_violations or [],
+            },
+        }
+    )
+    return spec.output_schema.model_validate(result).model_dump()
+
+
+def _agent_system_prompt(spec: AgentSpec) -> str:
+    return (
+        f"You are IMPERIA's {spec.agent_name}.\n"
+        "Analyze only the provided evidence packet. Do not use outside knowledge.\n"
+        "Do not make price predictions. Do not provide investment advice.\n"
+        "Do not instruct the user to buy, sell, or hold.\n"
+        "Do not reveal chain-of-thought; provide concise rationale only.\n"
+        "Return valid JSON only. Do not include markdown.\n"
+        "Every material claim must include citation_ids from allowed_citation_ids.\n"
+        "Do not invent citation IDs. If evidence is insufficient, say so and lower confidence.\n"
+        "Use neutral research language and match the provided schema."
+    )
 
 
 class ExpertAgentRuntime:
@@ -286,6 +485,7 @@ class ExpertAgentRuntime:
         bundle_dict = _bundle_to_dict(evidence_bundle, question)
         trace: list[dict[str, Any]] = []
         outputs: dict[str, dict[str, Any]] = {}
+        raw_outputs: dict[str, dict[str, Any]] = {}
         all_warnings: list[str] = list(bundle_dict.get("warnings", []))
 
         def _emit(event: str, agent_id: str | None = None, status: str = "ok", message: str = "", **meta: Any) -> None:
@@ -304,12 +504,16 @@ class ExpertAgentRuntime:
             _emit("agent_started", agent_id=agent_id, status="running", message=f"Starting {agent_id}.")
             try:
                 agent_fn = AGENT_FUNCTIONS[agent_id]
-                deterministic = agent_fn(bundle_dict, outputs)
-                # Apply optional LLM refinement (research_synthesizer only by default)
-                if _should_refine(agent_id):
-                    result = _apply_llm_patch(agent_id, deterministic, bundle_dict)
-                else:
-                    result = deterministic
+                deterministic = agent_fn(bundle_dict, raw_outputs)
+                raw_outputs[agent_id] = deterministic
+                spec = AGENT_SPECS[agent_id]
+                result = _apply_agent_reasoning(
+                    agent_id=agent_id,
+                    deterministic=deterministic,
+                    bundle_dict=bundle_dict,
+                    upstream=outputs,
+                    spec=spec,
+                )
                 outputs[agent_id] = result
                 latency_ms = int((time.perf_counter() - started) * 1000)
                 result_warnings = result.get("warnings", [])
@@ -327,7 +531,8 @@ class ExpertAgentRuntime:
                 latency_ms = int((time.perf_counter() - started) * 1000)
                 logger.warning("agent_error agent=%s ticker=%s error=%s", agent_id, ticker, type(exc).__name__)
                 fallback = _fallback_output(agent_id, bundle_dict, exc)
-                outputs[agent_id] = fallback
+                raw_outputs[agent_id] = fallback
+                outputs[agent_id] = adapt_agent_output(agent_id, fallback, bundle_dict).model_dump()
                 all_warnings.append(f"agent_error:{agent_id}:{type(exc).__name__}")
                 _emit(
                     "agent_failed",

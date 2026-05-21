@@ -24,20 +24,44 @@ def search_tavily(query: str, *, max_results: int = 5) -> list[dict[str, Any]]:
     if not api_key:
         return []
 
-    from tradingagents.infra.http import safe_get_json
+    # Tavily requires POST with JSON body (not GET with params)
+    import time
+    import random
+    try:
+        import requests as _requests
+    except ImportError:
+        logger.warning("requests not installed; Tavily unavailable")
+        return []
 
-    data = safe_get_json(
-        f"{_TAVILY_BASE}/search",
-        params={
-            "query": query,
-            "max_results": max_results,
-            "include_answer": False,
-            "search_depth": "basic",
-            "api_key": api_key,
-        },
-        source="tavily_search",
-        attempts=2,
-    )
+    last_err = None
+    for attempt in range(2):
+        try:
+            resp = _requests.post(
+                f"{_TAVILY_BASE}/search",
+                json={
+                    "query": query,
+                    "max_results": max_results,
+                    "include_answer": False,
+                    "search_depth": "basic",
+                    "api_key": api_key,
+                },
+                timeout=(5, 15),
+            )
+            if resp.status_code in {401, 403, 404}:
+                logger.debug("tavily_search http_%d", resp.status_code)
+                return []
+            if resp.status_code in {429, 500, 502, 503, 504}:
+                raise RuntimeError(f"HTTP {resp.status_code}")
+            resp.raise_for_status()
+            data = resp.json()
+            break
+        except Exception as exc:
+            last_err = exc
+            if attempt < 1:
+                time.sleep(0.4 + random.uniform(0, 0.15))
+    else:
+        logger.warning("tavily_search_failed error=%s", type(last_err).__name__)
+        return []
     if not data or not isinstance(data, dict):
         return []
 

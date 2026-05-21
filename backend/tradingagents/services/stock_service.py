@@ -37,15 +37,22 @@ class StockService:
             result["warnings"] = [f"summary_unavailable: {type(exc).__name__}"]
         return result
 
+    # Window string to approximate trading-day count
+    _WINDOW_TO_DAYS: dict[str, int] = {
+        "1d": 1, "5d": 5, "1w": 7, "1mo": 30, "3m": 90,
+        "6m": 180, "1y": 365, "2y": 730, "5y": 1825,
+    }
+
     def get_chart(self, ticker: str, window: str = "1mo") -> dict[str, Any]:
         """Price history chart payload."""
         ticker = ticker.upper()
         try:
             from tradingagents.providers.market_data import get_price_history
             from tradingagents.services.chart_payloads import price_history_to_chart_payload, empty_chart_payload
-            history = get_price_history(ticker, window)
+            days = self._WINDOW_TO_DAYS.get(window, 30)
+            history = get_price_history(ticker, days=days)
             if history:
-                payload = price_history_to_chart_payload(ticker, history, window)
+                payload = price_history_to_chart_payload(ticker, history, window=window)
             else:
                 payload = empty_chart_payload(ticker, window)
             return {

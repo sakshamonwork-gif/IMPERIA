@@ -142,7 +142,7 @@ class DeepResearchService:
         what_happened = final_report.get("what_happened", "")
         what_to_watch_next: list[str] = final_report.get("what_to_watch_next", [])
         factors_to_research: list[str] = final_report.get("factors_to_research", [])
-        key_risks: list[str] = [r for r in final_report.get("key_risks", []) if r]
+        key_risks: list[str] = [r for r in (final_report.get("key_risks") or final_report.get("risks") or []) if r]
 
         # Build key drivers from price_action + news_event agents
         key_drivers = _build_key_drivers(agent_outputs_raw, bundle.ticker)
@@ -198,9 +198,9 @@ def _to_agent_output(agent_id: str, raw: dict[str, Any]) -> AgentOutput:
         status="failed" if failed else "completed",
         task=raw.get("task", ""),
         summary=raw.get("summary", ""),
-        key_findings=raw.get("key_findings", []),
+        key_findings=_claim_texts(raw.get("key_findings", [])),
         confidence=max(0, min(100, int(confidence))),
-        citations=raw.get("citations", []),
+        citations=_citation_ids(raw),
         warnings=agent_warnings,
     )
 
@@ -211,6 +211,7 @@ def _build_data_quality(audit_result: dict[str, Any], bundle_warnings: list[str]
     quality_map = {
         "excellent": "excellent", "good": "good",
         "partial": "partial", "poor": "poor", "insufficient": "insufficient",
+        "high": "good", "low": "poor", "unknown": "partial",
     }
     overall = quality_map.get(quality_str, "partial")
     fabricated = audit_result.get("fabricated_citation_ids", [])
@@ -234,22 +235,28 @@ def _build_key_drivers(agent_outputs: dict[str, dict], ticker: str) -> list[Move
     """Build MovementDriver list from price_action and news_event agent outputs."""
     drivers: list[MovementDriver] = []
     price_result = agent_outputs.get("price_action", {})
-    if price_result.get("price_movement_summary"):
+    price_summary = (
+        price_result.get("price_movement_summary")
+        or price_result.get("movement_explanation")
+        or price_result.get("summary")
+    )
+    if price_summary:
         drivers.append(MovementDriver(
             label="Price Action",
-            summary=price_result["price_movement_summary"][:200],
-            evidence=price_result.get("key_findings", [])[:2],
-            citations=price_result.get("citations", [])[:2],
+            summary=price_summary[:200],
+            evidence=_claim_texts(price_result.get("key_findings", []))[:2],
+            citations=_citation_ids(price_result)[:2],
         ))
     news_result = agent_outputs.get("news_event", {})
-    for item in (news_result.get("material_news") or [])[:2]:
+    news_items = news_result.get("material_news") or news_result.get("material_events") or []
+    for item in news_items[:2]:
         title = item.get("title", "")
         if title:
             drivers.append(MovementDriver(
                 label="News Event",
                 summary=title[:200],
-                evidence=[item.get("snippet", "")[:120]] if item.get("snippet") else [],
-                citations=[],
+                evidence=[(item.get("snippet") or item.get("rationale") or "")[:120]] if (item.get("snippet") or item.get("rationale")) else [],
+                citations=item.get("citation_ids", [])[:2],
             ))
     return drivers
 
@@ -259,29 +266,60 @@ def _build_scenarios(
 ) -> tuple[Scenario | None, Scenario | None, Scenario | None]:
     """Extract bull/base/bear Scenario objects from balanced_thesis output."""
     balanced = agent_outputs.get("balanced_thesis", {})
-    bull_view = balanced.get("bull_view") or {}
-    bear_view = balanced.get("bear_view") or {}
+    bull_view = balanced.get("bull_view") or balanced.get("bull_case") or {}
+    bear_view = balanced.get("bear_view") or balanced.get("bear_case") or {}
     scenario_fw = balanced.get("scenario_framework") or {}
+    base_view = balanced.get("base_case") or {}
 
     bull_case = Scenario(
         label="Constructive Case",
         summary=bull_view.get("thesis_summary") or f"Constructive research factors for {ticker}.",
-        drivers=(bull_view.get("supporting_evidence") or [])[:3],
-        citations=[],
+        drivers=_claim_texts(bull_view.get("supporting_claims") or bull_view.get("supporting_evidence") or [])[:3],
+        citations=(bull_view.get("citation_ids") or [])[:3],
     ) if bull_view else None
 
     bear_case = Scenario(
         label="Cautious Case",
         summary=bear_view.get("thesis_summary") or f"Cautious research factors for {ticker}.",
-        drivers=(bear_view.get("supporting_evidence") or [])[:3],
-        citations=[],
+        drivers=_claim_texts(bear_view.get("supporting_claims") or bear_view.get("supporting_evidence") or [])[:3],
+        citations=(bear_view.get("citation_ids") or [])[:3],
     ) if bear_view else None
 
     base_case = Scenario(
         label="Base Case",
-        summary=scenario_fw.get("base_case") or "Mixed evidence requires source verification.",
+        summary=base_view.get("thesis_summary") or scenario_fw.get("base_case") or "Mixed evidence requires source verification.",
         drivers=[],
-        citations=[],
-    ) if scenario_fw else None
+        citations=(base_view.get("citation_ids") or [])[:3],
+    ) if scenario_fw or base_view else None
 
     return bull_case, base_case, bear_case
+
+
+def _claim_texts(items: Any) -> list[str]:
+    """Return displayable strings from legacy strings or strict EvidenceClaim dicts."""
+    if not isinstance(items, list):
+        return []
+    result: list[str] = []
+    for item in items:
+        if isinstance(item, str):
+            result.append(item)
+        elif isinstance(item, dict):
+            text = item.get("claim") or item.get("summary") or item.get("description") or item.get("title")
+            if text:
+                result.append(str(text))
+    return result
+
+
+def _citation_ids(raw: dict[str, Any]) -> list[str]:
+    ids = raw.get("citation_ids") or raw.get("citations") or raw.get("citations_used") or []
+    if not isinstance(ids, list):
+        return []
+    result: list[str] = []
+    for item in ids:
+        if isinstance(item, str):
+            result.append(item)
+        elif isinstance(item, dict):
+            citation_id = item.get("id") or item.get("citation_id")
+            if citation_id:
+                result.append(str(citation_id))
+    return list(dict.fromkeys(result))
