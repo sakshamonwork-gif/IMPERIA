@@ -11,6 +11,18 @@ interface DeepSearchRunnerProps {
   initialQuestion?: string;
 }
 
+const PROGRESS_STAGES = [
+  "Resolving ticker",
+  "Building research plan",
+  "Collecting market data",
+  "Searching recent news",
+  "Checking fundamentals",
+  "Checking earnings/filings",
+  "Running specialist agents",
+  "Writing final report",
+  "Auditing evidence",
+];
+
 export default function DeepSearchRunner({
   initialTicker = "",
   initialQuestion = "",
@@ -24,7 +36,7 @@ export default function DeepSearchRunner({
   // Poll for job completion
   const pollJob = useCallback(async (jobId: string) => {
     const INTERVAL = 1500;
-    const MAX_POLLS = 80; // ~2 minutes
+    const MAX_POLLS = 120; // ~3 minutes
     let polls = 0;
 
     const poll = async () => {
@@ -112,7 +124,7 @@ export default function DeepSearchRunner({
               type="text"
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="What is the investment thesis for AAPL?"
+              placeholder="Why is NVDA moving today?"
               disabled={loading}
               className="w-full bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-100
                          placeholder-zinc-500 focus:outline-none focus:border-indigo-600 disabled:opacity-50"
@@ -141,7 +153,7 @@ export default function DeepSearchRunner({
         </button>
 
         <p className="text-xs text-zinc-600">
-          Deep Search runs 14 specialized AI research agents and takes 10-30 seconds.
+          Deep Search runs specialist research agents and takes 1–3 minutes depending on data availability.
           Every finding is source-cited. Not investment advice.
         </p>
       </div>
@@ -159,8 +171,15 @@ export default function DeepSearchRunner({
           <div className="flex items-center gap-2 mb-4">
             <span className="inline-block w-3 h-3 border-2 border-indigo-400/30 border-t-indigo-400 rounded-full animate-spin" />
             <span className="text-sm text-indigo-300">
-              Running 14 specialized research agents...
+              Collecting evidence, running specialist agents, writing the report, and auditing sources...
             </span>
+          </div>
+          <div className="mb-4 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+            {PROGRESS_STAGES.map((stage) => (
+              <div key={stage} className="text-xs text-zinc-400 bg-zinc-950/40 border border-zinc-800 rounded px-2 py-1">
+                {stage}
+              </div>
+            ))}
           </div>
           <AgentProgressList events={job.events ?? []} />
         </div>

@@ -18,8 +18,13 @@ user question
   -> evidence collection   (EvidenceService -- no agents)
   -> evidence bundle
   -> 14 specialized agents (ExpertAgentRuntime)
+      -> deterministic evidence extraction
+      -> strict schema adaptation
+      -> optional per-agent JSON reasoning
+      -> citation and guardrail validation
+      -> deterministic fallback on failure
   -> thesis / scenario layer
-  -> Research Synthesizer Agent  (second-to-last, LLM-patchable)
+  -> Research Synthesizer Agent  (second-to-last)
   -> Evidence Auditor            (always last, always deterministic)
   -> final cited user-facing report
 ```
@@ -54,10 +59,40 @@ This invariant is enforced at three levels:
 | 10 | `research_factors` | Research Factors Agent | Cross-agent gap analysis |
 | 11 | `risk` | Risk Agent | Top material risks |
 | 12 | `balanced_thesis` | Scenario Agent | Bull/bear/base scenario framework |
-| 13 | `research_synthesizer` | Final Report Agent | Narrative synthesis (LLM-patchable) |
+| 13 | `research_synthesizer` | Final Report Agent | Structured claim synthesis |
 | 14 | `evidence_auditor` | Evidence Auditor | Quality audit (always deterministic) |
 
 ---
+
+## Agent V2 Architecture
+
+Phase 9 upgrades each specialist from a loose deterministic module into a
+validated research-agent contract:
+
+```
+deterministic extraction
+  -> strict Pydantic schema
+  -> scoped evidence packet
+  -> optional LLM JSON reasoning
+  -> schema validation
+  -> citation validation
+  -> no-investment-advice guardrails
+  -> deterministic fallback if anything fails
+```
+
+New internal modules:
+
+| Module | Purpose |
+|---|---|
+| `schemas/agents.py` | Strict internal output schemas for all 14 agents |
+| `core/agents/specs.py` | `AgentSpec` registry: schema, task, source scope, LLM eligibility |
+| `core/agents/adapters.py` | Converts deterministic outputs into strict schemas |
+| `core/agents/evidence_packets.py` | Builds minimal agent-scoped evidence packets |
+| `core/agents/validation.py` | Citation and no-investment-advice validation |
+
+The schema layer never calls providers or LLMs. Evidence packets include only
+agent-relevant fields and citation IDs. News packets include title, snippet,
+publisher, URL, timestamp, and citation ID; they do not include full article text.
 
 ## Agent Contract
 
@@ -104,26 +139,45 @@ Builds a structured agent output dict. Always sets `not_investment_advice=True`.
 
 ---
 
-## LLM Refinement
+## Optional LLM Reasoning
 
-LLM refinement is **optional** and **controlled** by the `IMPERIA_AGENT_LLM_REFINEMENT`
-environment variable:
+LLM reasoning is optional and controlled by `IMPERIA_AGENT_LLM_REFINEMENT`.
+Deep Search does not depend on LLM availability.
 
 | Value | Behavior |
 |---|---|
-| `synthesis_only` (default) | Only `research_synthesizer` may be LLM-patched |
-| `all` | All patchable agents may be LLM-patched |
-| `none` | No LLM refinement -- full deterministic mode |
+| `synthesis_only` (default) | Only `research_synthesizer` may attempt LLM reasoning |
+| `selected` | Only comma-separated IDs in `IMPERIA_AGENT_LLM_SELECTED` may attempt LLM reasoning |
+| `all` | All eligible analytical agents may attempt LLM reasoning |
+| `none` | No LLM calls; every output is deterministic |
 
 ### Rules
 
-- `evidence_auditor` is **never** LLM-patched
-- LLM may only modify prose fields: `summary`, `key_findings`, `executive_summary`,
-  `what_happened`, `why_it_matters`, `final_research_summary`
-- LLM may **never** modify: citations, warnings, confidence scores,
-  `not_investment_advice`, or any structured data fields
-- If LLM call fails for any reason, the deterministic output is used unchanged
-- If no LLM key is configured, all agents run deterministically with no error
+- `evidence_auditor` is never sent to an LLM, even in `all` or `selected`
+- Every LLM result must be valid JSON and match the agent schema
+- Every material claim must cite allowed citation IDs
+- Unknown citation IDs cause deterministic fallback
+- Direct advice language causes deterministic fallback
+- Empty, malformed, markdown-wrapped, or schema-invalid responses fall back
+- If no LLM key is configured, all agents run deterministically without error
+
+Fallback outputs are explicit and safe:
+
+```json
+{
+  "status": "llm_fallback",
+  "reasoning_mode": "llm_failed",
+  "llm": {"used": false, "fallback_reason": "safe_reason"},
+  "not_investment_advice": true
+}
+```
+
+Safe metadata may be exposed to the frontend: `reasoning_mode`, `llm.used`,
+`llm.provider`, `llm.model`, `llm.prompt_version`, `llm.fallback_reason`,
+`guardrails.passed`, safe guardrail violations, status, and warnings.
+
+Never expose prompts, raw model output, chain-of-thought, evidence packets,
+provider raw payloads, stack traces, env values, or API keys.
 
 ---
 
@@ -136,8 +190,8 @@ It checks:
 
 | Check | What it detects |
 |---|---|
-| Citation fabrication | `[cit:ID]` references in synthesizer output that are not in the evidence bundle |
-| Advice language | Forbidden phrases: buy, sell, hold, recommend, guaranteed, etc. |
+| Citation fabrication | Structured citation fields or `[cit:ID]` references absent from the evidence bundle |
+| Advice language | Direct action/advice phrases while allowing source-attributed analyst labels, buybacks, and insider-purchase wording |
 | Provider failures | Data sources that failed or were unconfigured |
 | NIA flag | Whether `not_investment_advice=True` is present in synthesizer output |
 
@@ -215,7 +269,7 @@ agents = ["price_action", ..., "research_synthesizer"]  # no evidence_auditor
 
 # WRONG: evidence_auditor gets LLM refinement
 if agent_id == "evidence_auditor":
-    result = _apply_llm_patch(...)
+    result = _apply_agent_reasoning(...)
 
 # WRONG: EvidenceService calls ExpertAgentRuntime
 from tradingagents.core.research.expert_agent_runtime import ExpertAgentRuntime

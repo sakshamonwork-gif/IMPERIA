@@ -15,31 +15,12 @@ import json
 import re
 from typing import Any
 
+from tradingagents.core.agents.validation import validate_no_investment_advice
+
 from ..shared import citation_ids, output
 
 # Matches [cit:ID] citation references embedded in text
 _CIT_RE = re.compile(r"\[cit:([^\]]+)\]")
-
-# Phrases that constitute forbidden investment advice language
-_FORBIDDEN_PHRASES = [
-    r"\bbuy\b",
-    r"\bsell\b",
-    r"\bhold\b",
-    r"\bstrong buy\b",
-    r"\bstop loss\b",
-    r"\byou should (buy|sell|invest|hold)\b",
-    r"\bchange your allocation\b",
-    r"\bincrease your position\b",
-    r"\breduce your position\b",
-    r"\bguaranteed\b",
-    r"\bbest stock to buy\b",
-    r"\brecommend(?:ation)?\b",
-]
-_FORBIDDEN_RE = [re.compile(p, re.IGNORECASE) for p in _FORBIDDEN_PHRASES]
-
-
-def _find_advice_violations(text: str) -> list[str]:
-    return [p.pattern for p in _FORBIDDEN_RE if p.search(text)]
 
 
 def run(bundle: dict[str, Any], upstream: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
@@ -47,13 +28,13 @@ def run(bundle: dict[str, Any], upstream: dict[str, dict[str, Any]] | None = Non
     synth: dict[str, Any] = upstream.get("research_synthesizer", upstream.get("synthesizer", {}))
     # All citation IDs present in the evidence bundle
     registry = set(citation_ids(bundle))
-    # All [cit:ID] references found in the synthesizer output text
+    # All citation references found in text or structured citation fields.
     synth_text = json.dumps(synth)
-    cited_in_synth = set(_CIT_RE.findall(synth_text))
+    cited_in_synth = set(_CIT_RE.findall(synth_text)) | set(_collect_structured_citation_ids(synth))
     # Citations referenced in the report but absent from the bundle = fabricated
     fabricated = sorted(cited_in_synth - registry)
     # Advice language scan
-    advice_violations = _find_advice_violations(synth_text)
+    advice_violations = validate_no_investment_advice(synth)
     # Provider failures from bundle metadata
     provider_metadata: list[dict[str, Any]] = bundle.get("provider_metadata", [])
     failed_providers = [
@@ -124,3 +105,33 @@ def run(bundle: dict[str, Any], upstream: dict[str, dict[str, Any]] | None = Non
         recommended_action=recommended_action,
         data_quality=quality,
     )
+
+
+def _collect_structured_citation_ids(value: Any) -> list[str]:
+    ids: list[str] = []
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if key in {"citation_ids", "citations", "citations_used"}:
+                ids.extend(_ids_from_citation_field(child))
+            else:
+                ids.extend(_collect_structured_citation_ids(child))
+    elif isinstance(value, list):
+        for child in value:
+            ids.extend(_collect_structured_citation_ids(child))
+    return ids
+
+
+def _ids_from_citation_field(value: Any) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if not isinstance(value, list):
+        return []
+    ids: list[str] = []
+    for item in value:
+        if isinstance(item, str):
+            ids.append(item)
+        elif isinstance(item, dict):
+            citation_id = item.get("id") or item.get("citation_id")
+            if citation_id:
+                ids.append(str(citation_id))
+    return ids

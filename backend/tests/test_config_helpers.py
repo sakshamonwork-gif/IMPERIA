@@ -11,6 +11,7 @@ import pytest
 class TestHasHelpers:
     def test_has_fmp_returns_false_when_unset(self, monkeypatch):
         monkeypatch.delenv("FINANCIAL_MODELING_PREP_API_KEY", raising=False)
+        monkeypatch.delenv("FMP_API_KEY", raising=False)
 
         from tradingagents.infra.config import has_fmp
 
@@ -25,10 +26,19 @@ class TestHasHelpers:
 
     def test_has_fmp_returns_false_for_placeholder(self, monkeypatch):
         monkeypatch.setenv("FINANCIAL_MODELING_PREP_API_KEY", "your_fmp_key_here")
+        monkeypatch.delenv("FMP_API_KEY", raising=False)
 
         from tradingagents.infra.config import has_fmp
 
         assert has_fmp() is False
+
+    def test_has_fmp_accepts_alias_key(self, monkeypatch):
+        monkeypatch.delenv("FINANCIAL_MODELING_PREP_API_KEY", raising=False)
+        monkeypatch.setenv("FMP_API_KEY", "fmp_real_key_abc123")
+
+        from tradingagents.infra.config import has_fmp
+
+        assert has_fmp() is True
 
     def test_has_twelve_data_returns_false_when_unset(self, monkeypatch):
         monkeypatch.delenv("TWELVE_DATA_API_KEY", raising=False)
@@ -91,10 +101,19 @@ class TestHasHelpers:
 
     def test_has_thenewsapi_returns_false_when_unset(self, monkeypatch):
         monkeypatch.delenv("THENEWSAPI_API_TOKEN", raising=False)
+        monkeypatch.delenv("THENEWSAPI_API_KEY", raising=False)
 
         from tradingagents.infra.config import has_thenewsapi
 
         assert has_thenewsapi() is False
+
+    def test_has_thenewsapi_accepts_key_alias(self, monkeypatch):
+        monkeypatch.delenv("THENEWSAPI_API_TOKEN", raising=False)
+        monkeypatch.setenv("THENEWSAPI_API_KEY", "thenewsapi_real_key_12345678")
+
+        from tradingagents.infra.config import has_thenewsapi
+
+        assert has_thenewsapi() is True
 
     def test_has_tavily_returns_false_when_unset(self, monkeypatch):
         monkeypatch.delenv("TAVILY_API_KEY", raising=False)
@@ -102,6 +121,13 @@ class TestHasHelpers:
         from tradingagents.infra.config import has_tavily
 
         assert has_tavily() is False
+
+    def test_has_marketaux_returns_true_when_set(self, monkeypatch):
+        monkeypatch.setenv("MARKETAUX_API_KEY", "marketaux_real_key_12345678")
+
+        from tradingagents.infra.config import has_marketaux
+
+        assert has_marketaux() is True
 
     def test_has_finnhub_returns_false_when_unset(self, monkeypatch):
         monkeypatch.delenv("FINNHUB_API_KEY", raising=False)
@@ -145,14 +171,14 @@ class TestGetters:
 
         from tradingagents.infra.config import get_deepseek_model
 
-        assert get_deepseek_model() == "deepseek-chat"
+        assert get_deepseek_model() == "deepseek-v4-pro"
 
     def test_get_deepseek_fast_model_defaults(self, monkeypatch):
         monkeypatch.delenv("DEEPSEEK_FAST_MODEL", raising=False)
 
         from tradingagents.infra.config import get_deepseek_fast_model
 
-        assert get_deepseek_fast_model() == "deepseek-chat"
+        assert get_deepseek_fast_model() == "deepseek-v4-pro"
 
     def test_get_deepseek_model_uses_env_var(self, monkeypatch):
         monkeypatch.setenv("DEEPSEEK_MODEL", "my-custom-model")
@@ -163,10 +189,19 @@ class TestGetters:
 
     def test_get_fmp_api_key_returns_none_when_unset(self, monkeypatch):
         monkeypatch.delenv("FINANCIAL_MODELING_PREP_API_KEY", raising=False)
+        monkeypatch.delenv("FMP_API_KEY", raising=False)
 
         from tradingagents.infra.config import get_fmp_api_key
 
         assert get_fmp_api_key() is None
+
+    def test_get_fmp_api_key_accepts_alias(self, monkeypatch):
+        monkeypatch.delenv("FINANCIAL_MODELING_PREP_API_KEY", raising=False)
+        monkeypatch.setenv("FMP_API_KEY", "alias_fmp_key_12345678")
+
+        from tradingagents.infra.config import get_fmp_api_key
+
+        assert get_fmp_api_key() == "alias_fmp_key_12345678"
 
     def test_get_newsapi_key_returns_none_when_unset(self, monkeypatch):
         monkeypatch.delenv("NEWS_API_KEY", raising=False)

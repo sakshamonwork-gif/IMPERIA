@@ -45,22 +45,26 @@ from tradingagents.core.agents.evidence_packets import (
     build_valuation_packet,
 )
 from tradingagents.core.agents.registry import AgentRegistry, AGENT_FUNCTIONS
+from tradingagents.core.agents.prompts import system_prompt_for_agent
 from tradingagents.core.agents.specs import AGENT_SPECS, AgentSpec
 from tradingagents.core.agents.validation import (
     validate_agent_citations,
     validate_no_investment_advice,
 )
+from tradingagents.services.agent_evidence_service import AgentEvidenceService
 
 logger = logging.getLogger(__name__)
 
 _REGISTRY = AgentRegistry()
+_AGENT_EVIDENCE = AgentEvidenceService()
 
 # Controls which agents may receive LLM refinement.
-# "synthesis_only" (default): only research_synthesizer
+# "all_except_auditor" (default): all patchable agents except evidence_auditor
 # "all": all patchable agents
+# "all_except_auditor": all patchable agents except evidence_auditor
 # "selected": comma-separated IMPERIA_AGENT_LLM_SELECTED agent IDs
 # "none": no LLM refinement
-_DEFAULT_LLM_REFINEMENT = "synthesis_only"
+_DEFAULT_LLM_REFINEMENT = "all_except_auditor"
 
 
 def _utc_iso() -> str:
@@ -201,7 +205,8 @@ def _trace_event(event: str, agent_id: str | None, status: str, message: str, **
 
 def _llm_refinement_mode() -> str:
     mode = os.getenv("IMPERIA_AGENT_LLM_REFINEMENT", _DEFAULT_LLM_REFINEMENT).strip().lower()
-    return mode if mode in {"none", "synthesis_only", "selected", "all"} else _DEFAULT_LLM_REFINEMENT
+    allowed = {"none", "synthesis_only", "selected", "all", "all_except_auditor"}
+    return mode if mode in allowed else _DEFAULT_LLM_REFINEMENT
 
 
 def _selected_llm_agents() -> set[str]:
@@ -222,9 +227,37 @@ def _should_refine(agent_id: str, spec: AgentSpec) -> bool:
         return agent_id == "research_synthesizer"
     if mode == "selected":
         return agent_id in _selected_llm_agents()
+    if mode == "all_except_auditor":
+        return agent_id != "evidence_auditor"
     if mode == "all":
         return True
     return False
+
+
+def _max_tokens_for_agent(agent_id: str, client: Any) -> int | None:
+    """Return configured output token budget for the agent LLM call.
+
+    DeepSeek can safely use provider defaults when no explicit env cap is set.
+    Other providers receive IMPERIA's larger defaults to avoid the historical
+    1200/1600-token truncation.
+    """
+    is_final = agent_id == "research_synthesizer"
+    env_key = (
+        "IMPERIA_DEEPSEARCH_MAX_FINAL_OUTPUT_TOKENS"
+        if is_final
+        else "IMPERIA_DEEPSEARCH_MAX_AGENT_OUTPUT_TOKENS"
+    )
+    raw = os.getenv(env_key)
+    if raw is not None and raw.strip():
+        try:
+            value = int(raw)
+            return value if value > 0 else None
+        except ValueError:
+            logger.debug("invalid_token_limit key=%s value=%r", env_key, raw)
+            return None if getattr(client, "provider", None) == "deepseek" else (64000 if is_final else 16000)
+    if getattr(client, "provider", None) == "deepseek":
+        return None
+    return 64000 if is_final else 16000
 
 
 _PACKET_BUILDERS: dict[str, Callable[..., dict[str, Any]]] = {
@@ -250,6 +283,7 @@ def _apply_agent_reasoning(
     agent_id: str,
     deterministic: dict[str, Any],
     bundle_dict: dict[str, Any],
+    base_bundle: EvidenceBundle,
     upstream: dict[str, dict[str, Any]],
     spec: AgentSpec,
 ) -> dict[str, Any]:
@@ -257,6 +291,10 @@ def _apply_agent_reasoning(
     deterministic_model = adapt_agent_output(agent_id, deterministic, bundle_dict)
     deterministic_output = deterministic_model.model_dump()
     packet = _build_agent_packet(agent_id, bundle_dict, upstream)
+    packet = _merge_agent_evidence(
+        packet,
+        _build_agent_specific_evidence(agent_id, bundle_dict, base_bundle),
+    )
 
     if not _should_refine(agent_id, spec):
         return deterministic_output
@@ -268,20 +306,23 @@ def _apply_agent_reasoning(
     except Exception:
         return deterministic_output
 
-    llm_json = client.complete_json(
-        system_prompt=_agent_system_prompt(spec),
-        user_payload={
-            "agent_id": agent_id,
-            "task": spec.task,
-            "prompt_version": spec.prompt_version,
-            "evidence_packet": packet,
-            "deterministic_output": deterministic_output,
-            "schema": spec.output_schema.model_json_schema(),
-            "return_json_only": True,
-        },
-        max_tokens=1600 if agent_id == "research_synthesizer" else 1200,
-        temperature=0.1,
-    )
+    try:
+        llm_json = client.complete_json(
+            system_prompt=system_prompt_for_agent(agent_id),
+            user_payload={
+                "agent_id": agent_id,
+                "task": spec.task,
+                "prompt_version": spec.prompt_version,
+                "evidence_packet": packet,
+                "deterministic_output": deterministic_output,
+                "schema": spec.output_schema.model_json_schema(),
+                "return_json_only": True,
+            },
+            max_tokens=_max_tokens_for_agent(agent_id, client),
+            temperature=0.1,
+        )
+    except Exception:
+        return _llm_fallback(deterministic_output, "request_failed", spec, client=client)
 
     if not isinstance(llm_json, dict):
         return _llm_fallback(deterministic_output, "malformed_json", spec)
@@ -362,6 +403,55 @@ def _build_agent_packet(agent_id: str, bundle_dict: dict[str, Any], upstream: di
     return builder(bundle_dict)
 
 
+def _build_agent_specific_evidence(
+    agent_id: str,
+    bundle_dict: dict[str, Any],
+    base_bundle: EvidenceBundle,
+) -> dict[str, Any]:
+    try:
+        return _AGENT_EVIDENCE.build_for_agent(
+            agent_id=agent_id,
+            question=str(bundle_dict.get("query") or ""),
+            ticker=str(bundle_dict.get("ticker") or ""),
+            company_name=str(bundle_dict.get("company_name") or ""),
+            intent=str(bundle_dict.get("intent") or ""),
+            base_bundle=base_bundle,
+        )
+    except Exception as exc:
+        logger.debug("agent_specific_evidence_failed agent=%s error=%s", agent_id, type(exc).__name__)
+        return {}
+
+
+def _merge_agent_evidence(packet: dict[str, Any], agent_evidence: dict[str, Any]) -> dict[str, Any]:
+    if not agent_evidence:
+        return packet
+    merged = dict(packet)
+    merged["agent_specific_evidence"] = agent_evidence
+    existing_items = list(merged.get("evidence_items") or [])
+    extra_items = agent_evidence.get("evidence_items")
+    if isinstance(extra_items, list):
+        seen = {_evidence_item_key(item) for item in existing_items if isinstance(item, dict)}
+        for item in extra_items:
+            if not isinstance(item, dict):
+                continue
+            key = _evidence_item_key(item)
+            if key in seen:
+                continue
+            seen.add(key)
+            existing_items.append(item)
+        merged["evidence_items"] = existing_items
+    allowed = list(merged.get("allowed_citation_ids") or [])
+    for citation_id in agent_evidence.get("citation_ids") or []:
+        if isinstance(citation_id, str) and citation_id and citation_id not in allowed:
+            allowed.append(citation_id)
+    merged["allowed_citation_ids"] = allowed
+    return merged
+
+
+def _evidence_item_key(item: dict[str, Any]) -> str:
+    return str(item.get("id") or item.get("citation_id") or item.get("title") or item)
+
+
 def _allowed_citation_ids(
     packet: dict[str, Any],
     upstream: dict[str, dict[str, Any]],
@@ -412,20 +502,6 @@ def _llm_fallback(
         }
     )
     return spec.output_schema.model_validate(result).model_dump()
-
-
-def _agent_system_prompt(spec: AgentSpec) -> str:
-    return (
-        f"You are IMPERIA's {spec.agent_name}.\n"
-        "Analyze only the provided evidence packet. Do not use outside knowledge.\n"
-        "Do not make price predictions. Do not provide investment advice.\n"
-        "Do not instruct the user to buy, sell, or hold.\n"
-        "Do not reveal chain-of-thought; provide concise rationale only.\n"
-        "Return valid JSON only. Do not include markdown.\n"
-        "Every material claim must include citation_ids from allowed_citation_ids.\n"
-        "Do not invent citation IDs. If evidence is insufficient, say so and lower confidence.\n"
-        "Use neutral research language and match the provided schema."
-    )
 
 
 class ExpertAgentRuntime:
@@ -511,6 +587,7 @@ class ExpertAgentRuntime:
                     agent_id=agent_id,
                     deterministic=deterministic,
                     bundle_dict=bundle_dict,
+                    base_bundle=evidence_bundle,
                     upstream=outputs,
                     spec=spec,
                 )
@@ -525,6 +602,10 @@ class ExpertAgentRuntime:
                     message=f"{agent_id} {'failed' if agent_failed else 'completed'} in {latency_ms}ms.",
                     latency_ms=latency_ms,
                     warnings=result_warnings[:3],
+                    reasoning_mode=result.get("reasoning_mode", "deterministic"),
+                    llm_provider=(result.get("llm") or {}).get("provider") if isinstance(result.get("llm"), dict) else None,
+                    llm_model=(result.get("llm") or {}).get("model") if isinstance(result.get("llm"), dict) else None,
+                    fallback_reason=(result.get("llm") or {}).get("fallback_reason") if isinstance(result.get("llm"), dict) else None,
                 )
                 all_warnings.extend(result_warnings)
             except Exception as exc:
@@ -545,7 +626,7 @@ class ExpertAgentRuntime:
 
         final_report = outputs.get("research_synthesizer", {})
         audit_result = outputs.get("evidence_auditor", {})
-        data_quality = audit_result.get("data_quality") or (
+        data_quality = _normalize_data_quality(audit_result.get("data_quality")) or (
             "partial" if any("failed" in w or "unavailable" in w for w in all_warnings) else "good"
         )
         deduplicated_warnings = sorted({w for w in all_warnings if w})
@@ -584,3 +665,17 @@ def _fallback_output(agent_id: str, bundle_dict: dict[str, Any], exc: Exception)
         "not_investment_advice": True,
         "generated_at": _utc_iso(),
     }
+
+
+def _normalize_data_quality(value: Any) -> str | None:
+    mapping = {
+        "excellent": "excellent",
+        "good": "good",
+        "partial": "partial",
+        "poor": "poor",
+        "insufficient": "insufficient",
+        "high": "good",
+        "low": "poor",
+        "unknown": "partial",
+    }
+    return mapping.get(str(value)) if value is not None else None

@@ -4,11 +4,11 @@ Services call the router; the router calls vendor adapters in priority order,
 falling back gracefully when a provider is unconfigured or fails.
 
 Fallback chains:
-  quote:       Twelve Data -> yfinance -> Finnhub -> Alpha Vantage -> demo
+  quote:       Twelve Data -> FMP -> yfinance -> Finnhub -> Alpha Vantage -> unavailable
   profile:     FMP -> yfinance -> demo
-  news:        NewsAPI -> NewsData -> TheNewsAPI -> Tavily -> yfinance news -> demo
+  news:        Marketaux -> FMP News -> Tavily -> NewsAPI -> NewsData -> TheNewsAPI -> yfinance news -> unavailable
   fundamentals: FMP -> yfinance -> demo
-  macro:       FRED (expanded) -> demo
+  macro:       FRED (expanded) -> ETF/index proxies -> unavailable
 
 All methods return the same dict shapes as the underlying providers.
 Never raises -- failures become warnings in the returned dict.
@@ -32,7 +32,7 @@ class ProviderRouter:
     def get_quote(self, ticker: str) -> dict[str, Any]:
         """Return a quote dict using best available provider.
 
-        Chain: Twelve Data -> yfinance -> Finnhub -> Alpha Vantage -> demo
+        Chain: Twelve Data -> FMP -> yfinance -> Finnhub -> Alpha Vantage -> unavailable
         """
         symbol = ticker.upper().strip()
 
@@ -46,7 +46,17 @@ class ProviderRouter:
         except Exception as exc:
             logger.debug("twelve_data_quote failed ticker=%s error=%s", symbol, exc)
 
-        # 2. yfinance (primary free source)
+        # 2. FMP
+        try:
+            from tradingagents.providers.fmp import get_fmp_quote
+            result = get_fmp_quote(symbol)
+            if result and result.get("price"):
+                logger.debug("quote via fmp ticker=%s", symbol)
+                return result
+        except Exception as exc:
+            logger.debug("fmp_quote failed ticker=%s error=%s", symbol, exc)
+
+        # 3. yfinance (free source)
         try:
             from tradingagents.providers.market_data import get_quote
             result = get_quote(symbol)
@@ -56,27 +66,27 @@ class ProviderRouter:
         except Exception as exc:
             logger.debug("yfinance_quote failed ticker=%s error=%s", symbol, exc)
 
-        # 3. Finnhub
+        # 4. Finnhub
         try:
-            from tradingagents.providers.market_data import _get_finnhub_quote  # type: ignore[attr-defined]
-            result = _get_finnhub_quote(symbol)
+            from tradingagents.providers.market.fallbacks import get_finnhub_quote
+            result = get_finnhub_quote(symbol)
             if result and result.get("price"):
                 logger.debug("quote via finnhub ticker=%s", symbol)
                 return result
         except Exception as exc:
             logger.debug("finnhub_quote failed ticker=%s error=%s", symbol, exc)
 
-        # 4. Alpha Vantage
+        # 5. Alpha Vantage
         try:
-            from tradingagents.providers.market_data import _get_alpha_vantage_quote  # type: ignore[attr-defined]
-            result = _get_alpha_vantage_quote(symbol)
+            from tradingagents.providers.market.fallbacks import get_alpha_vantage_quote
+            result = get_alpha_vantage_quote(symbol)
             if result and result.get("price"):
                 logger.debug("quote via alpha_vantage ticker=%s", symbol)
                 return result
         except Exception as exc:
             logger.debug("alpha_vantage_quote failed ticker=%s error=%s", symbol, exc)
 
-        # 5. Demo / graceful empty
+        # 6. Graceful empty
         logger.warning("all quote providers failed ticker=%s", symbol)
         return {
             "ticker": symbol,
@@ -125,15 +135,32 @@ class ProviderRouter:
 
     # ── News ────────────────────────────────────────────────────────────────────
 
-    def get_news(self, ticker: str, *, limit: int = 10) -> list[dict[str, Any]]:
+    def get_news(
+        self,
+        ticker: str,
+        *,
+        limit: int = 10,
+        company_name: str = "",
+        question: str = "",
+    ) -> list[dict[str, Any]]:
         """Return news articles using best available provider(s).
 
-        Chain: NewsAPI -> NewsData -> TheNewsAPI -> Tavily -> yfinance news -> demo
+        Chain: Marketaux -> FMP News -> Tavily -> NewsAPI -> NewsData -> TheNewsAPI -> yfinance news -> unavailable
         Articles from multiple providers are merged and deduplicated by URL.
         """
         symbol = ticker.upper().strip()
         seen_urls: set[str] = set()
         articles: list[dict[str, Any]] = []
+
+        def _finalize() -> list[dict[str, Any]]:
+            from tradingagents.utils.relevance import rank_relevant_news
+            return rank_relevant_news(
+                articles,
+                symbol,
+                company_name=company_name,
+                question=question,
+                limit=limit,
+            )
 
         def _add(items: list[dict[str, Any]]) -> None:
             for item in items:
@@ -144,7 +171,37 @@ class ProviderRouter:
                     seen_urls.add(url)
                 articles.append(item)
 
-        # 1. NewsAPI
+        # 1. Marketaux
+        try:
+            from tradingagents.providers.marketaux import get_marketaux_news
+            _add(get_marketaux_news(symbol, limit=limit))
+        except Exception as exc:
+            logger.debug("marketaux failed ticker=%s error=%s", symbol, exc)
+
+        if len(articles) >= limit:
+            return _finalize()
+
+        # 2. FMP stock news
+        try:
+            from tradingagents.providers.fmp import get_fmp_news
+            _add(get_fmp_news(symbol, limit=limit))
+        except Exception as exc:
+            logger.debug("fmp_news failed ticker=%s error=%s", symbol, exc)
+
+        if len(articles) >= limit:
+            return _finalize()
+
+        # 3. Tavily search
+        try:
+            from tradingagents.providers.tavily import get_tavily_news
+            _add(get_tavily_news(symbol, company_name=company_name, question=question, limit=limit))
+        except Exception as exc:
+            logger.debug("tavily_news failed ticker=%s error=%s", symbol, exc)
+
+        if len(articles) >= limit:
+            return _finalize()
+
+        # 4. NewsAPI
         try:
             from tradingagents.providers.newsapi import get_newsapi_articles
             _add(get_newsapi_articles(symbol, limit=limit))
@@ -152,9 +209,9 @@ class ProviderRouter:
             logger.debug("newsapi failed ticker=%s error=%s", symbol, exc)
 
         if len(articles) >= limit:
-            return articles[:limit]
+            return _finalize()
 
-        # 2. NewsData
+        # 5. NewsData
         try:
             from tradingagents.providers.newsdata import get_newsdata_articles
             _add(get_newsdata_articles(symbol, limit=limit))
@@ -162,9 +219,9 @@ class ProviderRouter:
             logger.debug("newsdata failed ticker=%s error=%s", symbol, exc)
 
         if len(articles) >= limit:
-            return articles[:limit]
+            return _finalize()
 
-        # 3. TheNewsAPI
+        # 6. TheNewsAPI
         try:
             from tradingagents.providers.thenewsapi import get_thenewsapi_articles
             _add(get_thenewsapi_articles(symbol, limit=limit))
@@ -172,19 +229,9 @@ class ProviderRouter:
             logger.debug("thenewsapi failed ticker=%s error=%s", symbol, exc)
 
         if len(articles) >= limit:
-            return articles[:limit]
+            return _finalize()
 
-        # 4. Tavily search
-        try:
-            from tradingagents.providers.tavily import get_tavily_news
-            _add(get_tavily_news(symbol, limit=limit))
-        except Exception as exc:
-            logger.debug("tavily_news failed ticker=%s error=%s", symbol, exc)
-
-        if len(articles) >= limit:
-            return articles[:limit]
-
-        # 5. yfinance news (always available)
+        # 7. yfinance news (free source)
         try:
             from tradingagents.providers.news import get_news
             yf_data = get_news(symbol, limit=limit)
@@ -192,7 +239,7 @@ class ProviderRouter:
         except Exception as exc:
             logger.debug("yfinance_news failed ticker=%s error=%s", symbol, exc)
 
-        return articles[:limit]
+        return _finalize()
 
     # ── Fundamentals ────────────────────────────────────────────────────────────
 
@@ -243,11 +290,11 @@ class ProviderRouter:
 
     # ── Macro ───────────────────────────────────────────────────────────────────
 
-    def get_macro_context(self) -> dict[str, Any]:
-        """Return macro indicators via FRED (expanded 9 series) -> demo."""
+    def get_macro_context(self, *, sector: str | None = None) -> dict[str, Any]:
+        """Return macro indicators via FRED or ETF/index proxies."""
         try:
             from tradingagents.providers.macro import get_macro_context
-            return get_macro_context()
+            return get_macro_context(sector=sector)
         except Exception as exc:
             logger.debug("macro_context failed error=%s", exc)
             return {
@@ -276,18 +323,19 @@ class ProviderRouter:
         """
         from tradingagents.infra.config import (
             has_fmp, has_twelve_data, has_eodhd, has_deepseek,
-            has_newsapi, has_newsdata, has_thenewsapi, has_tavily,
+            has_newsapi, has_newsdata, has_thenewsapi, has_tavily, has_marketaux,
             has_finnhub, has_fred, has_alpha_vantage,
             has_anthropic, has_openai,
         )
         return [
             {"name": "yfinance", "configured": True, "purpose": "quotes, profiles, fundamentals, news (free, no key)"},
-            {"name": "Financial Modeling Prep", "configured": has_fmp(), "purpose": "quotes, profiles, fundamentals"},
+            {"name": "Financial Modeling Prep", "configured": has_fmp(), "purpose": "quotes, profiles, fundamentals, news"},
             {"name": "Twelve Data", "configured": has_twelve_data(), "purpose": "real-time quotes"},
             {"name": "EODHD", "configured": has_eodhd(), "purpose": "quotes, fundamentals"},
             {"name": "Finnhub", "configured": has_finnhub(), "purpose": "quote fallback"},
             {"name": "Alpha Vantage", "configured": has_alpha_vantage(), "purpose": "quote fallback"},
             {"name": "FRED", "configured": has_fred(), "purpose": "macro indicators"},
+            {"name": "Marketaux", "configured": has_marketaux(), "purpose": "finance-specific entity news"},
             {"name": "NewsAPI", "configured": has_newsapi(), "purpose": "news articles"},
             {"name": "NewsData", "configured": has_newsdata(), "purpose": "news articles"},
             {"name": "TheNewsAPI", "configured": has_thenewsapi(), "purpose": "news articles"},

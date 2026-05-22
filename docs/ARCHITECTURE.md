@@ -103,7 +103,7 @@ user question
           -> research_factors   (10)
           -> risk               (11)
           -> balanced_thesis    (12)
-          -> research_synthesizer (13)  <-- LLM-patchable
+          -> research_synthesizer (13)  <-- structured synthesis
           -> evidence_auditor   (14)    <-- always last, always deterministic
   -> DeepResearchResponse
 ```
@@ -153,6 +153,51 @@ IMPERIA's Deep Search guarantees:
 
 ---
 
+## Agent V2 Internal Path
+
+Deep Search still runs the same 14-agent pipeline, but each specialist now has
+a strict internal contract:
+
+```
+deterministic agent output
+  -> adapter to strict schema (`schemas/agents.py`)
+  -> scoped evidence packet (`core/agents/evidence_packets.py`)
+  -> optional LLM JSON reasoning via `infra/llm/llm_client.py`
+  -> schema validation
+  -> citation validation (`core/agents/validation.py`)
+  -> no-investment-advice guardrail validation
+  -> deterministic fallback if validation fails
+```
+
+`core/agents/specs.py` is the declarative registry for this path. Each
+`AgentSpec` names the agent ID, task, prompt version, output schema,
+deterministic runner, allowed source types, citation requirements, and LLM
+eligibility.
+
+`core/agents/prompts.py` stores the internal prompt templates for LLM-eligible
+specialist agents. The Evidence Auditor has no prompt template because it is
+always deterministic.
+
+LLM reasoning is controlled by `IMPERIA_AGENT_LLM_REFINEMENT`:
+
+| Value | Behavior |
+|---|---|
+| `none` | no agent attempts LLM reasoning |
+| `synthesis_only` | only `research_synthesizer` may attempt LLM reasoning |
+| `selected` | only IDs in `IMPERIA_AGENT_LLM_SELECTED` may attempt LLM reasoning |
+| `all` | every eligible analytical agent may attempt LLM reasoning |
+
+`evidence_auditor` is excluded from LLM reasoning in every mode. Missing LLM
+keys never crash Deep Search; the strict deterministic output is used instead.
+
+Public API responses may expose only safe metadata: `reasoning_mode`,
+`llm.used`, `llm.provider`, `llm.model`, `llm.prompt_version`,
+`llm.fallback_reason`, `guardrails.passed`, safe guardrail violations, status,
+and warnings. Prompts, raw model responses, chain-of-thought, evidence packets,
+provider raw payloads, stack traces, env values, and API keys are never exposed.
+
+---
+
 ## Research-Only Safety Boundary
 
 The following are enforced at the service level:
@@ -160,7 +205,7 @@ The following are enforced at the service level:
 | Rule | Where enforced |
 |---|---|
 | `not_investment_advice: true` in all responses | Schemas (Literal[True]) + every agent output |
-| No advice language | `safety.py` regex + Evidence Auditor |
+| No advice language | shared guardrail validator + Evidence Auditor |
 | No portfolio fields in watchlist | `WatchlistAddRequest` extra="forbid" |
 | Frontend never calls external APIs | Architecture (frontend -> FastAPI only) |
 | No secrets in error responses | `generic_error_handler` in `api.py` |
@@ -303,11 +348,12 @@ Phase 5 will convert the polling endpoint to SSE (`text/event-stream`).
 | Variable | Purpose | Required |
 |---|---|---|
 | `IMPERIA_DEMO_MODE` | Use deterministic fixtures | No (false) |
-| `ANTHROPIC_API_KEY` | LLM refinement (Anthropic) | No |
-| `OPENAI_API_KEY` | LLM refinement (OpenAI) | No |
-| `DEEPSEEK_API_KEY` | LLM refinement (DeepSeek) | No |
+| `ANTHROPIC_API_KEY` | Optional LLM reasoning provider | No |
+| `OPENAI_API_KEY` | Optional LLM reasoning provider | No |
+| `DEEPSEEK_API_KEY` | Optional LLM reasoning provider | No |
 | `FRED_API_KEY` | FRED macro data | No |
 | `FINNHUB_API_KEY` | Finnhub fallback quotes | No |
-| `IMPERIA_AGENT_LLM_REFINEMENT` | `synthesis_only`/`all`/`none` | No |
+| `IMPERIA_AGENT_LLM_REFINEMENT` | `none`/`synthesis_only`/`selected`/`all` | No |
+| `IMPERIA_AGENT_LLM_SELECTED` | Agent IDs for selected LLM mode | No |
 | `TRADINGAGENTS_CORS_ORIGINS` | Comma-separated CORS origins | No |
 | `IMPERIA_CACHE_BACKEND` | Cache backend selection | No |

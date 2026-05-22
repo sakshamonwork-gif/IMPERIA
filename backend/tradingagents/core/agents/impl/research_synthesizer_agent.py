@@ -53,11 +53,21 @@ def run(bundle: dict[str, Any], upstream: dict[str, dict[str, Any]] | None = Non
     balanced = upstream.get("balanced_thesis", {})
     factors = upstream.get("research_factors", {})
     risk_result = upstream.get("risk", {})
+    price_result = upstream.get("price_action", {})
+    news_result = upstream.get("news_event", {})
+    fundamentals_result = upstream.get("fundamentals", {})
+    macro_result = upstream.get("market_context", {})
+    earnings_result = upstream.get("earnings", {})
+    filings_result = upstream.get("sec_filings", {})
+    direct_answer = _ensure_disclaimer(
+        f"{ticker} research answer: the available evidence suggests "
+        f"{'; '.join(findings[:2]) if findings else 'specific drivers are not clear from the available sources'}."
+    )
     return output(
         agent_name="Research Synthesizer Agent",
         bundle=bundle,
         task="research_synthesis",
-        summary=executive,
+        summary=direct_answer,
         key_findings=findings[:7],
         positive=positives[:7],
         negative=negatives[:7],
@@ -65,15 +75,36 @@ def run(bundle: dict[str, Any], upstream: dict[str, dict[str, Any]] | None = Non
         citations=all_cit_ids,
         warnings=sorted({w for w in warnings if w}),
         confidence=68 if all_cit_ids else 25,
-        executive_summary=executive,
+        executive_summary=direct_answer,
+        direct_answer=direct_answer,
         what_happened="; ".join(findings[:5]) or "Available data was too sparse to isolate a driver.",
+        price_action=price_result.get("summary", ""),
         why_it_matters="These signals help frame what changed, why it may matter, and which sources should be verified.",
+        news_catalysts=[
+            {
+                "label": item.get("title", "News catalyst"),
+                "summary": item.get("snippet") or item.get("rationale") or item.get("title", ""),
+                "evidence": [item.get("snippet") or item.get("rationale") or ""],
+                "citations": item.get("citation_ids", []),
+            }
+            for item in (news_result.get("material_news") or news_result.get("material_events") or [])[:5]
+            if isinstance(item, dict)
+        ],
+        fundamentals_context=fundamentals_result.get("summary", ""),
+        macro_context=macro_result.get("summary", ""),
+        earnings_context=earnings_result.get("summary", ""),
+        filings_context=filings_result.get("summary", ""),
         bullish_factors=positives[:7],
         bearish_factors=negatives[:7],
         balanced_thesis=balanced.get("balanced_takeaway") or "Balanced thesis unavailable or not selected for this intent.",
         bull_view=balanced.get("bull_view"),
         bear_view=balanced.get("bear_view"),
         key_risks=[
+            item.get("description")
+            for item in risk_result.get("top_3_risks", [])
+            if isinstance(item, dict)
+        ],
+        risks=[
             item.get("description")
             for item in risk_result.get("top_3_risks", [])
             if isinstance(item, dict)

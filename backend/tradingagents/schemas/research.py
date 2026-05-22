@@ -61,6 +61,11 @@ class DataQuality(BaseModel):
     stale_sources: list[str] = Field(default_factory=list)
     provider_warnings: list[str] = Field(default_factory=list)
     auditor_notes: list[str] = Field(default_factory=list)
+    # Frontend-expected fields
+    providers_used: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    citation_coverage: float | None = None
+    fabrication_risk: Literal["low", "medium", "high"] | None = None
 
 
 class EvidenceBundle(BaseModel):
@@ -98,8 +103,13 @@ class MovementDriver(BaseModel):
 
     label: str
     summary: str
+    # Frontend-expected fields
+    driver: str = ""
+    direction: Literal["bullish", "bearish", "neutral"] = "neutral"
+    magnitude: Literal["large", "moderate", "small"] = "moderate"
     evidence: list[str] = Field(default_factory=list)
     citations: list[str] = Field(default_factory=list)
+    citation_ids: list[str] = Field(default_factory=list)
 
 
 class Scenario(BaseModel):
@@ -109,8 +119,12 @@ class Scenario(BaseModel):
 
     label: str
     summary: str
+    # Frontend-expected fields
+    thesis: str = ""
+    key_factors: list[str] = Field(default_factory=list)
     drivers: list[str] = Field(default_factory=list)
     citations: list[str] = Field(default_factory=list)
+    citation_ids: list[str] = Field(default_factory=list)
 
 
 class FastAnswerResponse(BaseModel):
@@ -159,13 +173,17 @@ class AgentOutput(BaseModel):
 
     agent_id: str
     agent_name: str
-    status: Literal["completed", "failed", "cached", "skipped"] = "completed"
+    status: Literal["completed", "failed", "cached", "skipped", "llm_fallback"] = "completed"
     task: str = ""
     summary: str = ""
     key_findings: list[str] = Field(default_factory=list)
     confidence: int = Field(default=0, ge=0, le=100)
     citations: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
+    reasoning_mode: Literal["deterministic", "llm_reasoned", "llm_failed"] = "deterministic"
+    llm: dict[str, Any] = Field(default_factory=dict)
+    guardrails: dict[str, Any] = Field(default_factory=dict)
+    not_investment_advice: Literal[True] = True
 
 
 class DeepResearchResponse(BaseModel):
@@ -186,8 +204,15 @@ class DeepResearchResponse(BaseModel):
     question: str = ""
     status: Literal["pending", "running", "completed", "failed"] = "completed"
     executive_summary: str = ""
+    direct_answer: str = ""
     answer: str = ""
     what_happened: str = ""
+    price_action: str = ""
+    news_catalysts: list[dict[str, Any]] = Field(default_factory=list)
+    fundamentals_context: str = ""
+    macro_context: str = ""
+    earnings_context: str = ""
+    filings_context: str = ""
     key_drivers: list[MovementDriver] = Field(default_factory=list)
     agent_outputs: dict[str, AgentOutput] = Field(default_factory=dict)
     agent_trace: list[AgentTraceEvent] = Field(default_factory=list)

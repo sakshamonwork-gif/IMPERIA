@@ -106,6 +106,17 @@ class TestAllAgentsPresent:
         for agent_id, output in result.agent_outputs.items():
             assert isinstance(output.summary, str), f"{agent_id} missing summary"
 
+    def test_agent_outputs_expose_only_safe_reasoning_metadata(self, svc):
+        result = svc.run(question="Deep research on AAPL", ticker="AAPL")
+        for agent_id, output in result.agent_outputs.items():
+            dumped = output.model_dump()
+            assert dumped["not_investment_advice"] is True
+            assert dumped["reasoning_mode"] in {"deterministic", "llm_reasoned", "llm_failed"}
+            assert set(dumped["llm"]).issubset({"used", "provider", "model", "prompt_version", "fallback_reason"})
+            assert set(dumped["guardrails"]).issubset({"passed", "violations"})
+            forbidden = {"raw_prompt", "raw_model_output", "evidence_packet", "chain_of_thought", "stack_trace"}
+            assert not forbidden.intersection(dumped), f"{agent_id} exposed forbidden metadata"
+
 
 class TestRuntimeAlwaysCalled:
     def test_runtime_is_called(self, svc, monkeypatch):

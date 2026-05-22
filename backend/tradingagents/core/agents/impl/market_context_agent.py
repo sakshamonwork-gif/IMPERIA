@@ -19,7 +19,11 @@ def run(bundle: dict[str, Any], upstream: dict[str, dict[str, Any]] | None = Non
     gdp = macro.get("gdp_growth_qoq") or macro.get("gdp_growth")
     unemployment = macro.get("unemployment_rate")
     ten_yr = macro.get("ten_year_yield") or macro.get("treasury_10yr")
-    has_data = any(v is not None for v in [fed_rate, cpi, gdp, unemployment])
+    proxies = macro.get("proxies") if isinstance(macro.get("proxies"), dict) else {}
+    broad_change = macro.get("broad_market_change_pct")
+    sector_change = macro.get("sector_change_pct")
+    sector_etf = macro.get("sector_etf")
+    has_data = any(v is not None for v in [fed_rate, cpi, gdp, unemployment]) or bool(proxies)
     findings: list[str] = []
     positives: list[str] = []
     negatives: list[str] = []
@@ -46,13 +50,33 @@ def run(bundle: dict[str, Any], upstream: dict[str, dict[str, Any]] | None = Non
         findings.append(f"10-Year Treasury Yield: {ten_yr}%")
     if unemployment is not None:
         findings.append(f"Unemployment Rate: {unemployment}%")
+    if proxies:
+        direction = macro.get("broad_market_direction") or "unknown"
+        findings.append(f"Broad market proxy direction: {direction}")
+        if isinstance(broad_change, (int, float)):
+            findings.append(f"Average broad-index proxy move: {broad_change:+.2f}%")
+            if broad_change > 0.25:
+                positives.append(f"Broad-index proxies are positive on average ({broad_change:+.2f}%).")
+            elif broad_change < -0.25:
+                negatives.append(f"Broad-index proxies are negative on average ({broad_change:+.2f}%).")
+        if sector_etf and isinstance(sector_change, (int, float)):
+            findings.append(f"Sector ETF proxy {sector_etf}: {sector_change:+.2f}%")
+            if sector_change > 0.25:
+                positives.append(f"Sector proxy {sector_etf} is positive ({sector_change:+.2f}%).")
+            elif sector_change < -0.25:
+                negatives.append(f"Sector proxy {sector_etf} is negative ({sector_change:+.2f}%).")
     if not has_data:
         warnings.append("macro_data_unavailable")
-    summary = (
-        f"Macro context: Fed={fed_rate}%, CPI={cpi}%, GDP={gdp}%."
-        if has_data
-        else "Macro indicator data was not available in the evidence bundle."
-    )
+    if any(v is not None for v in [fed_rate, cpi, gdp, unemployment]):
+        summary = f"Macro context: Fed={fed_rate}%, CPI={cpi}%, GDP={gdp}%."
+    elif proxies:
+        summary = (
+            f"Macro context uses market proxies: broad market direction is "
+            f"{macro.get('broad_market_direction', 'unknown')}"
+            + (f", sector proxy {sector_etf} is {macro.get('sector_direction', 'unknown')}." if sector_etf else ".")
+        )
+    else:
+        summary = "Macro indicator data was not available in the evidence bundle."
     return output(
         agent_name="Macro & Market Context Analyst",
         bundle=bundle,

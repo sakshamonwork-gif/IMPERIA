@@ -214,7 +214,24 @@ def _macro_item(bundle_dict: dict[str, Any]) -> dict[str, Any]:
         "source_type": "macro",
         "title": "Macro indicators",
         "citation_ids": _citation_ids_for_source(bundle_dict, ("macro",)),
-        "data": _select(macro, ("fed_funds_rate", "cpi_yoy", "gdp_growth", "gdp_growth_qoq", "unemployment_rate", "ten_year_yield", "treasury_10yr")),
+        "data": _select(
+            macro,
+            (
+                "fed_funds_rate",
+                "cpi_yoy",
+                "gdp_growth",
+                "gdp_growth_qoq",
+                "unemployment_rate",
+                "ten_year_yield",
+                "treasury_10yr",
+                "proxies",
+                "broad_market_change_pct",
+                "broad_market_direction",
+                "sector_etf",
+                "sector_change_pct",
+                "sector_direction",
+            ),
+        ),
         "warnings": _str_list(macro.get("warnings")),
     }
 

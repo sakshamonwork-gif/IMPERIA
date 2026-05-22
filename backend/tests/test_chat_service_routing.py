@@ -161,3 +161,21 @@ class TestQueryRouter:
         router = QueryRouter()
         route = router.route("Full deep research on NVDA", ticker="NVDA")
         assert route.requires_agents is True
+
+    @pytest.mark.parametrize(
+        ("question", "expected_intent"),
+        [
+            ("Why is NVDA moving today?", "price_movement"),
+            ("What will be the impact of ongoing war on Pepsi stock?", "geopolitical_impact"),
+            ("Analyze META before earnings", "pre_earnings"),
+            ("What are AMD's biggest risks?", "risk_review"),
+            ("Compare MSFT vs GOOGL", "comparison"),
+            ("Is AAPL valuation stretched?", "valuation"),
+            ("What do NVDA SEC filings say?", "filings"),
+        ],
+    )
+    def test_normal_investor_intents_route_explicitly(self, question, expected_intent):
+        from tradingagents.core.query.query_router import QueryRouter
+        router = QueryRouter()
+        route = router.route(question)
+        assert route.intent == expected_intent

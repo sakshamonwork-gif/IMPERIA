@@ -55,6 +55,22 @@ class TestProviderRouterQuote:
         assert result["source"] == "twelve_data"
         assert result["price"] == 900.0
 
+    def test_get_quote_uses_fmp_before_yfinance_when_twelve_data_unavailable(self, monkeypatch):
+        monkeypatch.delenv("TWELVE_DATA_API_KEY", raising=False)
+        monkeypatch.setenv("FINANCIAL_MODELING_PREP_API_KEY", "fmp_key_12345678")
+        fmp_quote = {"ticker": "AAPL", "price": 200.0, "source": "fmp", "warnings": []}
+
+        with (
+            patch("tradingagents.providers.twelve_data.get_twelve_data_quote", return_value=None),
+            patch("tradingagents.providers.fmp.get_fmp_quote", return_value=fmp_quote),
+            patch("tradingagents.providers.market_data.get_quote") as yf_quote,
+        ):
+            router = ProviderRouter()
+            result = router.get_quote("AAPL")
+
+        assert result["source"] == "fmp"
+        yf_quote.assert_not_called()
+
 
 class TestProviderRouterProfile:
     def test_get_profile_falls_back_to_yfinance_when_fmp_unconfigured(self, monkeypatch):
@@ -100,16 +116,21 @@ class TestProviderRouterNews:
 
         duplicate_url = "http://example.com/same-article"
         newsapi_results = [
-            {"title": "Article 1", "url": duplicate_url, "source": "newsapi", "provider": "newsapi"},
-            {"title": "Article 2", "url": "http://example.com/article2", "source": "newsapi", "provider": "newsapi"},
+            {"title": "AAPL Article 1", "url": duplicate_url, "source": "newsapi", "provider": "newsapi"},
+            {"title": "AAPL Article 2", "url": "http://example.com/article2", "source": "newsapi", "provider": "newsapi"},
         ]
         newsdata_results = [
-            {"title": "Duplicate", "url": duplicate_url, "source": "newsdata", "provider": "newsdata"},
+            {"title": "AAPL Duplicate", "url": duplicate_url, "source": "newsdata", "provider": "newsdata"},
         ]
 
         with (
+            patch("tradingagents.providers.marketaux.get_marketaux_news", return_value=[]),
+            patch("tradingagents.providers.fmp.get_fmp_news", return_value=[]),
+            patch("tradingagents.providers.tavily.get_tavily_news", return_value=[]),
             patch("tradingagents.providers.newsapi.get_newsapi_articles", return_value=newsapi_results),
             patch("tradingagents.providers.newsdata.get_newsdata_articles", return_value=newsdata_results),
+            patch("tradingagents.providers.thenewsapi.get_thenewsapi_articles", return_value=[]),
+            patch("tradingagents.providers.news.get_news", return_value=[]),
         ):
             router = ProviderRouter()
             result = router.get_news("AAPL", limit=10)
@@ -121,7 +142,7 @@ class TestProviderRouterNews:
         monkeypatch.setenv("NEWS_API_KEY", "newsapi_key_12345678")
 
         many_articles = [
-            {"title": f"Article {i}", "url": f"http://example.com/{i}", "source": "newsapi", "provider": "newsapi"}
+            {"title": f"TSLA Article {i}", "url": f"http://example.com/{i}", "source": "newsapi", "provider": "newsapi"}
             for i in range(20)
         ]
         with patch("tradingagents.providers.newsapi.get_newsapi_articles", return_value=many_articles):

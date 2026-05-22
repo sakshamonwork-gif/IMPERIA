@@ -39,6 +39,9 @@ const VARIANT_STYLES = {
 
 function ScenarioCard({ scenario, variant }: ScenarioCardProps) {
   const s = VARIANT_STYLES[variant];
+  const summary = scenario.summary || scenario.thesis || "";
+  const drivers = scenario.drivers?.length ? scenario.drivers : scenario.key_factors ?? [];
+  const citations = scenario.citations?.length ? scenario.citations : scenario.citation_ids ?? [];
   return (
     <div className={`rounded-lg border ${s.border} bg-zinc-900/50 p-4 space-y-2`}>
       <div className="flex items-center gap-2">
@@ -47,16 +50,28 @@ function ScenarioCard({ scenario, variant }: ScenarioCardProps) {
           {scenario.label ?? variant}
         </span>
       </div>
-      <p className="text-sm text-zinc-200">{scenario.thesis}</p>
-      {scenario.key_factors && scenario.key_factors.length > 0 && (
+      <p className="text-sm text-zinc-200">{summary}</p>
+      {drivers.length > 0 && (
         <ul className="space-y-1 mt-1">
-          {scenario.key_factors.map((f, i) => (
+          {drivers.map((f, i) => (
             <li key={i} className="flex items-start gap-1.5 text-xs text-zinc-400">
               <span className={`mt-1 shrink-0 w-1 h-1 rounded-full ${s.dot}`} />
               {f}
             </li>
           ))}
         </ul>
+      )}
+      {citations.length > 0 && (
+        <div className="flex flex-wrap gap-1 pt-1">
+          {citations.map((citation) => (
+            <span
+              key={citation}
+              className="text-[11px] text-zinc-500 bg-zinc-800/80 border border-zinc-700 rounded px-1.5 py-0.5"
+            >
+              {citation}
+            </span>
+          ))}
+        </div>
       )}
     </div>
   );

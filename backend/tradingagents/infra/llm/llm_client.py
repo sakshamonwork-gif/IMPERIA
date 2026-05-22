@@ -34,7 +34,7 @@ class LLMClient:
         self.model = model
         self._base_url = base_url
 
-    def complete(self, prompt: str, *, max_tokens: int = 800) -> str:
+    def complete(self, prompt: str, *, max_tokens: int | None = 800) -> str:
         """Send a completion request and return the response text.
 
         Returns empty string on any failure -- callers should always fall
@@ -56,7 +56,7 @@ class LLMClient:
         *,
         system_prompt: str,
         user_payload: dict[str, Any],
-        max_tokens: int = 1200,
+        max_tokens: int | None = None,
         temperature: float = 0.1,
     ) -> dict[str, Any]:
         """Return a parsed JSON object or safe failure metadata.
@@ -88,19 +88,12 @@ class LLMClient:
         if not raw or not raw.strip():
             return {"__llm_error__": "empty_response"}
 
-        text = raw.strip()
-        if text.startswith("```") or text.endswith("```"):
-            return {"__llm_error__": "malformed_json"}
-
-        try:
-            parsed = json.loads(text)
-        except json.JSONDecodeError:
-            return {"__llm_error__": "malformed_json"}
-        if not isinstance(parsed, dict):
+        parsed = _extract_json_object(raw)
+        if parsed is None:
             return {"__llm_error__": "malformed_json"}
         return parsed
 
-    def _complete_openai_compat(self, prompt: str, *, max_tokens: int) -> str:
+    def _complete_openai_compat(self, prompt: str, *, max_tokens: int | None) -> str:
         """OpenAI-compatible completion (DeepSeek / OpenAI)."""
         try:
             from openai import OpenAI  # type: ignore[import]
@@ -113,12 +106,14 @@ class LLMClient:
             kwargs["base_url"] = self._base_url
 
         client = OpenAI(**kwargs)
-        response = client.chat.completions.create(
-            model=self.model,
-            messages=[{"role": "user", "content": prompt}],
-            max_tokens=max_tokens,
-            temperature=0.3,
-        )
+        request_kwargs: dict[str, Any] = {
+            "model": self.model,
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": 0.3,
+        }
+        request_kwargs.update(_token_kwargs(max_tokens))
+        request_kwargs.update(_deepseek_v4_kwargs(self.provider, self.model))
+        response = client.chat.completions.create(**request_kwargs)
         content = response.choices[0].message.content
         return content or ""
 
@@ -127,7 +122,7 @@ class LLMClient:
         *,
         system_prompt: str,
         user_payload: dict[str, Any],
-        max_tokens: int,
+        max_tokens: int | None,
         temperature: float,
     ) -> str:
         """OpenAI-compatible JSON completion (DeepSeek / OpenAI)."""
@@ -142,20 +137,22 @@ class LLMClient:
             kwargs["base_url"] = self._base_url
 
         client = OpenAI(**kwargs)
-        response = client.chat.completions.create(
-            model=self.model,
-            messages=[
+        request_kwargs: dict[str, Any] = {
+            "model": self.model,
+            "messages": [
                 {"role": "system", "content": f"{system_prompt}\nReturn valid JSON only."},
                 {"role": "user", "content": json.dumps(user_payload, default=str)},
             ],
-            max_tokens=max_tokens,
-            temperature=temperature,
-            response_format={"type": "json_object"},
-        )
+            "temperature": temperature,
+            "response_format": {"type": "json_object"},
+        }
+        request_kwargs.update(_token_kwargs(max_tokens))
+        request_kwargs.update(_deepseek_v4_kwargs(self.provider, self.model))
+        response = client.chat.completions.create(**request_kwargs)
         content = response.choices[0].message.content
         return content or ""
 
-    def _complete_anthropic(self, prompt: str, *, max_tokens: int) -> str:
+    def _complete_anthropic(self, prompt: str, *, max_tokens: int | None) -> str:
         """Anthropic Claude completion."""
         try:
             import anthropic  # type: ignore[import]
@@ -166,7 +163,7 @@ class LLMClient:
         client = anthropic.Anthropic(api_key=self._api_key)
         message = client.messages.create(
             model=self.model,
-            max_tokens=max_tokens,
+            max_tokens=max_tokens or 800,
             messages=[{"role": "user", "content": prompt}],
         )
         content = message.content[0].text if message.content else ""
@@ -177,7 +174,7 @@ class LLMClient:
         *,
         system_prompt: str,
         user_payload: dict[str, Any],
-        max_tokens: int,
+        max_tokens: int | None,
         temperature: float,
     ) -> str:
         """Anthropic JSON completion."""
@@ -190,13 +187,63 @@ class LLMClient:
         client = anthropic.Anthropic(api_key=self._api_key)
         message = client.messages.create(
             model=self.model,
-            max_tokens=max_tokens,
+            max_tokens=max_tokens or 1200,
             temperature=temperature,
             system=f"{system_prompt}\nReturn valid JSON only.",
             messages=[{"role": "user", "content": json.dumps(user_payload, default=str)}],
         )
         content = message.content[0].text if message.content else ""
         return content or ""
+
+
+def _extract_json_object(text: str) -> dict[str, Any] | None:
+    """Extract a JSON object from tolerant model output.
+
+    The model may return a raw object, a fenced object, or a short prose
+    preamble followed by JSON. Only dictionaries are accepted.
+    """
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return None
+
+    if cleaned.startswith("```"):
+        lines = cleaned.splitlines()
+        if lines:
+            lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        cleaned = "\n".join(lines).strip()
+
+    try:
+        parsed = json.loads(cleaned)
+        return parsed if isinstance(parsed, dict) else None
+    except json.JSONDecodeError:
+        pass
+
+    start = cleaned.find("{")
+    end = cleaned.rfind("}")
+    if start == -1 or end == -1 or end <= start:
+        return None
+    try:
+        parsed = json.loads(cleaned[start : end + 1])
+    except json.JSONDecodeError:
+        return None
+    return parsed if isinstance(parsed, dict) else None
+
+
+def _token_kwargs(max_tokens: int | None) -> dict[str, int]:
+    """Build token kwargs; omit the field when the caller asks for provider default."""
+    return {"max_tokens": max_tokens} if max_tokens is not None else {}
+
+
+def _deepseek_v4_kwargs(provider: str, model: str) -> dict[str, Any]:
+    """Enable DeepSeek V4 reasoning fields for OpenAI-compatible requests."""
+    if provider != "deepseek" or "deepseek-v4" not in model:
+        return {}
+    return {
+        "extra_body": {"thinking": {"type": "enabled"}},
+        "reasoning_effort": "high",
+    }
 
 
 def get_llm_client() -> LLMClient:

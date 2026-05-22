@@ -35,6 +35,8 @@ export default function MovementDrivers({ drivers, className = "" }: MovementDri
       </h4>
       <ul className="space-y-2">
         {drivers.map((d, i) => {
+          const driverText = d.driver || d.summary || d.label || "";
+          if (!driverText) return null; // Skip empty drivers
           const dir = d.direction in DIRECTION_STYLES ? d.direction : "neutral";
           const style = DIRECTION_STYLES[dir];
           const icon = DIRECTION_ICONS[dir];
@@ -45,9 +47,9 @@ export default function MovementDrivers({ drivers, className = "" }: MovementDri
             >
               <span className="mt-0.5 shrink-0 text-sm">{icon}</span>
               <div className="min-w-0">
-                <p className="text-sm text-zinc-200">{d.driver}</p>
+                <p className="text-sm text-zinc-200">{driverText}</p>
                 <p className="text-xs text-zinc-500 mt-0.5">
-                  {MAGNITUDE_LABEL[d.magnitude] ?? d.magnitude}
+                  {MAGNITUDE_LABEL[d.magnitude] ?? d.magnitude ?? ""}
                 </p>
               </div>
             </li>

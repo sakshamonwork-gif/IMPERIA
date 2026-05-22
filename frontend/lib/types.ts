@@ -13,11 +13,14 @@ export interface Citation {
 
 export interface DataQuality {
   overall: "excellent" | "good" | "partial" | "poor" | "insufficient";
-  providers_used: string[];
-  missing_sources: string[];
-  warnings: string[];
-  citation_coverage: number;
-  fabrication_risk: "low" | "medium" | "high";
+  providers_used?: string[];
+  missing_sources?: string[];
+  stale_sources?: string[];
+  warnings?: string[];
+  provider_warnings?: string[];
+  auditor_notes?: string[];
+  citation_coverage?: number;
+  fabrication_risk?: "low" | "medium" | "high";
 }
 
 export interface MovementDriver {
@@ -25,13 +28,22 @@ export interface MovementDriver {
   direction: "bullish" | "bearish" | "neutral";
   magnitude: "large" | "moderate" | "small";
   citation_ids: string[];
+  // Backend compat
+  label?: string;
+  summary?: string;
+  evidence?: string[];
+  citations?: string[];
 }
 
 export interface Scenario {
   label: string;
-  thesis: string;
-  key_factors: string[];
-  citation_ids: string[];
+  summary: string;
+  drivers: string[];
+  citations: string[];
+  // Legacy compat while old Fast Answer payloads age out.
+  thesis?: string;
+  key_factors?: string[];
+  citation_ids?: string[];
 }
 
 // ─── Agent types ──────────────────────────────────────────────────────────────
@@ -40,12 +52,25 @@ export interface AgentOutput {
   agent_id: string;
   agent_name: string;
   task: string;
-  status: "completed" | "failed" | "skipped";
+  status: "completed" | "failed" | "cached" | "skipped" | "llm_fallback";
   summary: string;
   key_findings: string[];
   confidence: number;
-  citation_ids: string[];
+  citations?: string[];
+  citation_ids?: string[];
   warnings: string[];
+  reasoning_mode?: "deterministic" | "llm_reasoned" | "llm_failed";
+  llm?: {
+    used?: boolean;
+    provider?: string | null;
+    model?: string | null;
+    prompt_version?: string | null;
+    fallback_reason?: string | null;
+  };
+  guardrails?: {
+    passed?: boolean;
+    violations?: string[];
+  };
   not_investment_advice: true;
 }
 
@@ -83,7 +108,24 @@ export interface DeepResearchResponse {
   mode: "deep";
   research_id: string;
   ticker: string;
+  company_name?: string;
+  question?: string;
   executive_summary: string;
+  direct_answer?: string;
+  answer?: string;
+  what_happened?: string;
+  price_action?: string;
+  news_catalysts?: Array<{
+    label?: string;
+    summary?: string;
+    evidence?: string[];
+    citations?: string[];
+  }>;
+  fundamentals_context?: string;
+  macro_context?: string;
+  earnings_context?: string;
+  filings_context?: string;
+  key_drivers?: MovementDriver[];
   agent_outputs: Record<string, AgentOutput>;
   agent_trace: AgentTraceEvent[];
   bull_case: Scenario | null;
@@ -93,6 +135,7 @@ export interface DeepResearchResponse {
   what_to_watch_next: string[];
   citations: Citation[];
   data_quality: DataQuality;
+  follow_up_questions?: string[];
   warnings: string[];
   not_investment_advice: true;
 }

@@ -34,9 +34,13 @@ class TestGetMacroContextExpanded:
 
         from tradingagents.providers.macro import get_macro_context
 
-        result = get_macro_context()
+        with patch("tradingagents.providers.market_data.get_quote", return_value={"price": 100, "change_pct": 0.5, "source": "mock"}):
+            result = get_macro_context(sector="Technology")
         assert "warnings" in result
         assert any("FRED_API_KEY" in w for w in result["warnings"])
+        assert result["source"] == "market_proxy"
+        assert result["sector_etf"] == "XLK"
+        assert "SPY" in result["proxies"]
 
     def test_includes_all_nine_series_keys_on_success(self, monkeypatch):
         monkeypatch.setenv("FRED_API_KEY", "fred_test_key_12345678")

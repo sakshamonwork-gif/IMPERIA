@@ -1,6 +1,6 @@
 """Financial Modeling Prep (FMP) provider adapter.
 
-Provides: get_fmp_quote(), get_fmp_profile(), get_fmp_fundamentals()
+Provides: get_fmp_quote(), get_fmp_profile(), get_fmp_fundamentals(), get_fmp_news()
 
 FMP REST API docs: https://financialmodelingprep.com/developer/docs
 Free tier supports 250 calls/day. Graceful degradation on missing key.
@@ -148,3 +148,41 @@ def get_fmp_fundamentals(ticker: str) -> dict[str, Any] | None:
     except Exception as exc:
         logger.debug("fmp_fundamentals parse failed ticker=%s error=%s", symbol, exc)
         return None
+
+
+def get_fmp_news(ticker: str, *, limit: int = 10) -> list[dict[str, Any]]:
+    """Return ticker-specific stock news from FMP or [] on failure/unconfigured."""
+    api_key = _key()
+    if not api_key:
+        return []
+
+    from tradingagents.infra.http import safe_get_json
+
+    symbol = ticker.upper().strip()
+    data = safe_get_json(
+        f"{_FMP_BASE}/stock_news",
+        params={"tickers": symbol, "limit": limit, "apikey": api_key},
+        source="fmp_news",
+        attempts=2,
+    )
+    if not data or not isinstance(data, list):
+        return []
+
+    items: list[dict[str, Any]] = []
+    for item in data[:limit]:
+        if not isinstance(item, dict):
+            continue
+        title = item.get("title") or ""
+        items.append(
+            {
+                "title": title,
+                "headline": title,
+                "summary": item.get("text") or item.get("summary") or title,
+                "url": item.get("url"),
+                "source": item.get("site") or "fmp",
+                "provider": "fmp",
+                "published_at": item.get("publishedDate"),
+                "tickers_mentioned": [symbol],
+            }
+        )
+    return items

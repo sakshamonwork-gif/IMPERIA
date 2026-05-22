@@ -418,3 +418,70 @@ Phase 6 is complete.
 ### Acceptance Criteria Status
 
 All 17 acceptance criteria met. See Final Project Report.
+
+---
+
+## Phase 9 Status -- Specialized AI Agent Upgrade
+
+Phase 9 upgrades Deep Search specialists without changing the canonical Deep
+Search architecture.
+
+### Files Created
+
+- `backend/tradingagents/schemas/agents.py` -- strict internal schemas for all 14 agent outputs
+- `backend/tradingagents/core/agents/specs.py` -- `AgentSpec` registry and source-scope metadata
+- `backend/tradingagents/core/agents/adapters.py` -- deterministic output adapters
+- `backend/tradingagents/core/agents/evidence_packets.py` -- scoped per-agent evidence packets
+- `backend/tradingagents/core/agents/prompts.py` -- internal prompt templates for LLM-eligible agents
+- `backend/tradingagents/core/agents/validation.py` -- citation and no-investment-advice validators
+- New backend tests for schemas, specs, packets, adapters, LLM reasoning, citation validation,
+  guardrails, runtime invariants, and strict auditor behavior
+
+### Files Modified
+
+- `backend/tradingagents/core/research/expert_agent_runtime.py` -- replaced the old generic prose
+  patch with per-agent `_apply_agent_reasoning`
+- `backend/tradingagents/infra/llm/llm_client.py` -- added structured `complete_json`
+- `backend/tradingagents/core/agents/impl/evidence_auditor_agent.py` -- stricter deterministic
+  structured citation and advice-language audit
+- `backend/tradingagents/services/deep_research_service.py` -- exposes only safe agent metadata
+- `backend/tradingagents/schemas/research.py` -- public `AgentOutput` now includes safe
+  reasoning metadata and per-agent `not_investment_advice`
+- Frontend agent-card types/display updated only for safe metadata
+
+### Architecture Changes
+
+Each analytical agent now follows:
+
+```
+deterministic extraction
+  -> strict schema adaptation
+  -> scoped evidence packet
+  -> optional LLM JSON reasoning
+  -> schema, citation, and guardrail validation
+  -> deterministic fallback on failure
+```
+
+`IMPERIA_AGENT_LLM_REFINEMENT` supports `none`, `synthesis_only`, `selected`,
+and `all`. `IMPERIA_AGENT_LLM_SELECTED` is used only in `selected` mode.
+Unknown modes fall back safely. Missing LLM keys never crash Deep Search.
+
+The Evidence Auditor remains deterministic, never LLM-refined, and always last.
+Research Synthesizer remains second-to-last. Fast Answer still does not import
+or call `ExpertAgentRuntime`.
+
+### Safety Improvements
+
+- Unknown citation IDs from LLM output are rejected
+- High/medium material claims require citations
+- Direct advice language from LLM output causes deterministic fallback
+- Auditor detects structured fabricated citations and source-attributed wording safely
+- Public metadata excludes prompts, raw model output, chain-of-thought, evidence packets,
+  provider raw payloads, stack traces, env values, and API keys
+
+### Remaining Limitations
+
+- Deterministic extraction quality still depends on current provider coverage
+- Some specialist evidence dimensions remain sparse when providers are unavailable
+- LLM quality is intentionally bounded by strict schemas and cited evidence packets
+- Public frontend display shows safe reasoning status only, not detailed internal reasoning

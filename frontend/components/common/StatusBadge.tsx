@@ -11,6 +11,7 @@ const STATUS_STYLES: Record<string, string> = {
   completed: "bg-emerald-900/60 text-emerald-300 border-emerald-700",
   failed: "bg-red-900/60 text-red-300 border-red-700",
   skipped: "bg-zinc-800 text-zinc-500 border-zinc-700",
+  llm_fallback: "bg-yellow-900/60 text-yellow-300 border-yellow-700",
 };
 
 export default function StatusBadge({ status, className = "" }: StatusBadgeProps) {

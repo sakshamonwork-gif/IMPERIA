@@ -22,6 +22,14 @@ export default function AgentCard({ agentId, output, index }: AgentCardProps) {
       : confidencePct >= 40
       ? "bg-yellow-500"
       : "bg-red-500";
+  const citations = output.citation_ids ?? output.citations ?? [];
+  const modeLabel =
+    output.reasoning_mode === "llm_reasoned"
+      ? "LLM reasoned"
+      : output.reasoning_mode === "llm_failed"
+      ? "LLM fallback"
+      : "Deterministic";
+  const guardrailsPassed = output.guardrails?.passed ?? true;
 
   return (
     <div className="rounded-lg border border-zinc-800 bg-zinc-900/60 overflow-hidden">
@@ -42,6 +50,20 @@ export default function AgentCard({ agentId, output, index }: AgentCardProps) {
           <div className="flex items-center gap-2 flex-wrap">
             <span className="text-sm font-medium text-zinc-200">{displayName}</span>
             <StatusBadge status={output.status} />
+            <span className="text-[11px] text-zinc-400 bg-zinc-800 border border-zinc-700 rounded px-1.5 py-0.5">
+              {modeLabel}
+            </span>
+            {output.reasoning_mode !== "deterministic" && (
+              <span
+                className={`text-[11px] border rounded px-1.5 py-0.5 ${
+                  guardrailsPassed
+                    ? "text-emerald-300 bg-emerald-950/40 border-emerald-800"
+                    : "text-yellow-300 bg-yellow-950/40 border-yellow-800"
+                }`}
+              >
+                Guardrails {guardrailsPassed ? "passed" : "flagged"}
+              </span>
+            )}
           </div>
 
           {/* Task */}
@@ -91,13 +113,13 @@ export default function AgentCard({ agentId, output, index }: AgentCardProps) {
           )}
 
           {/* Citations */}
-          {output.citation_ids?.length > 0 && (
+          {citations.length > 0 && (
             <div>
               <h5 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-1">
                 Sources checked
               </h5>
               <div className="flex flex-wrap gap-1">
-                {output.citation_ids.map((c, i) => (
+                {citations.map((c, i) => (
                   <span
                     key={i}
                     className="text-xs text-zinc-400 bg-zinc-800 border border-zinc-700 rounded px-1.5 py-0.5"
@@ -106,6 +128,20 @@ export default function AgentCard({ agentId, output, index }: AgentCardProps) {
                   </span>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* Safe LLM metadata */}
+          {(output.reasoning_mode || output.llm?.fallback_reason) && (
+            <div>
+              <h5 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-1">
+                Reasoning mode
+              </h5>
+              <p className="text-xs text-zinc-400">
+                {modeLabel}
+                {output.llm?.used && output.llm.provider ? ` via ${output.llm.provider}` : ""}
+                {output.llm?.fallback_reason ? `; fallback: ${output.llm.fallback_reason}` : ""}
+              </p>
             </div>
           )}
 

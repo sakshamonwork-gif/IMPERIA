@@ -5,6 +5,7 @@ from __future__ import annotations
 from pydantic import BaseModel
 
 from tradingagents.core.agents.registry import AgentRegistry
+from tradingagents.core.agents.prompts import SYSTEM_PROMPT_BY_AGENT, system_prompt_for_agent
 from tradingagents.core.agents.specs import AGENT_ORDER, AGENT_SPECS, AgentSpec
 
 
@@ -68,3 +69,25 @@ class TestAgentSpecs:
         assert AGENT_SPECS["news_event"].allowed_source_types == ("news", "web")
         assert AGENT_SPECS["research_synthesizer"].allowed_source_types == ("agent_outputs", "citations")
         assert AGENT_SPECS["evidence_auditor"].allowed_source_types == ("citations", "agent_outputs")
+
+    def test_llm_enabled_agents_have_prompt_templates(self):
+        expected_prompt_agents = [
+            agent_id
+            for agent_id, spec in AGENT_SPECS.items()
+            if spec.allow_llm_reasoning
+        ]
+        assert sorted(SYSTEM_PROMPT_BY_AGENT) == sorted(expected_prompt_agents)
+        assert "evidence_auditor" not in SYSTEM_PROMPT_BY_AGENT
+
+    def test_prompt_templates_include_safety_and_schema_rules(self):
+        for agent_id in SYSTEM_PROMPT_BY_AGENT:
+            prompt = system_prompt_for_agent(agent_id)
+            assert "Analyze only the provided evidence packet" in prompt
+            assert "Do not use outside knowledge" in prompt
+            assert "Do not make price predictions" in prompt
+            assert "Do not provide investment advice" in prompt
+            assert "Do not instruct the user to buy, sell, or hold" in prompt
+            assert "Return valid JSON only" in prompt
+            assert "citation_ids from allowed_citation_ids" in prompt
+            assert "Do not invent citation IDs" in prompt
+            assert "Output must match the provided schema" in prompt

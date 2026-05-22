@@ -7,7 +7,7 @@ outputs for the frontend.
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -246,15 +246,24 @@ class ResearchSynthesizerAgentOutput(BaseSpecialistAgentOutput):
     model_config = ConfigDict(extra="forbid")
 
     executive_summary: str
+    direct_answer: str = ""
     what_happened: str
+    price_action: str = ""
     why_it_matters: str
-    bull_case: str
-    base_case: str
-    bear_case: str
+    news_catalysts: list[dict[str, Any]] = Field(default_factory=list)
+    fundamentals_context: str = ""
+    macro_context: str = ""
+    earnings_context: str = ""
+    filings_context: str = ""
+    key_risks: list[str] = Field(default_factory=list)
+    bull_case: str | dict[str, Any]
+    base_case: str | dict[str, Any]
+    bear_case: str | dict[str, Any]
     final_research_summary: str
     citations_used: list[str] = Field(default_factory=list)
     key_drivers: list[str] = Field(default_factory=list)
     risks: list[str] = Field(default_factory=list)
+    what_to_watch_next: list[str] = Field(default_factory=list)
     follow_up_questions: list[str] = Field(default_factory=list)
 
 

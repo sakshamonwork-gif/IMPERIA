@@ -80,7 +80,15 @@ def search_tavily(query: str, *, max_results: int = 5) -> list[dict[str, Any]]:
     return results
 
 
-def get_tavily_news(ticker: str, *, limit: int = 5) -> list[dict[str, Any]]:
+def get_tavily_news(
+    ticker: str,
+    *,
+    company_name: str = "",
+    question: str = "",
+    limit: int = 5,
+) -> list[dict[str, Any]]:
     """Search for recent news about a ticker using Tavily."""
-    query = f"{ticker} stock news latest"
+    company_part = f" {company_name}" if company_name else ""
+    question_part = f" {question}" if question else ""
+    query = f"{ticker}{company_part} stock news latest{question_part}"
     return search_tavily(query, max_results=limit)

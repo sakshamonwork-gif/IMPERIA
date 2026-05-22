@@ -75,6 +75,17 @@ _DEEP_TRIGGERS: list[str] = [
 
 # Intent patterns: (regex, intent_name, mode, required_sources, time_window_hint)
 _INTENT_RULES: list[tuple[str, str, _ModeType, list[str], str]] = [
+    # --- Product-facing normal-investor intents ---
+    (r"\bwhy\s+(?:is\s+)?(?:\w+\s+)?(?:moving|up|down|dropping|rising|falling|surging|rallying|crashing)\b|\bwhat\s+happened\s+to\b", "price_movement", "fast", ["market", "news"], "1d"),
+    (r"\bcompany\s+overview\b|\bwhat\s+does\s+\w+\s+do\b|\boverview\s+of\b", "company_overview", "fast", ["profile", "fundamentals"], "1mo"),
+    (r"\bearnings\s+date\b|\bnext\s+earnings\b|\bwhen\s+(?:does|is)\s+\w+\s+(?:report|reporting)\b", "earnings", "fast", ["earnings"], "1mo"),
+    (r"\bpre[-\s]?earnings\b|\bbefore\s+earnings\b|\banaly[sz]e\s+\w+\s+before\s+earnings\b", "pre_earnings", "deep", ["earnings", "fundamentals", "news"], "3mo"),
+    (r"\bmacro\s+impact\b|\binterest\s+rate\b|\binflation\b|\bfed\b|\brates?\s+impact\b", "macro_impact", "deep", ["macro", "market", "fundamentals"], "1y"),
+    (r"\bwar\b|\bgeopolitical\b|\bconflict\b|\bsanctions?\b|\btariffs?\b", "geopolitical_impact", "deep", ["macro", "news", "fundamentals", "risk"], "3mo"),
+    (r"\bbiggest\s+risks?\b|\btop\s+risks?\b|\bmain\s+risks?\b|\brisk\s+review\b", "risk_review", "fast", ["fundamentals", "news", "filings"], "1mo"),
+    (r"\bcompare\b.*\b(?:and|vs\.?|versus)\b|\bvs\.?\s+\w+\b|\bversus\b", "comparison", "fast", ["market", "fundamentals"], "1mo"),
+    (r"\bvaluation\b|\bvalued\b|\bmultiple\b|\bp\/e\b|\bpe ratio\b|\bexpensive\b|\bcheap\b", "valuation", "deep", ["fundamentals", "market", "profile"], "3mo"),
+    (r"\bfilings?\b|\bsec\b|\b10-k\b|\b10-q\b|\b8-k\b", "filings", "deep", ["filings"], "1y"),
     # --- Fast intents ---
     (r"\bwhy\s+(?:is\s+)?(?:\w+\s+)?(?:moving|up|down|dropping|rising|falling|surging|rallying|crashing)\b", "why_moving", "fast", ["market", "news"], "1d"),
     (r"\bprice\s+action\b", "price_action", "fast", ["market"], "1d"),
@@ -211,6 +222,16 @@ class QueryRouter:
 
 # Mapping from fast intent to its deep equivalent (used when deep is forced)
 _FAST_TO_DEEP_INTENT: dict[str, str] = {
+    "price_movement": "price_movement",
+    "company_overview": "company_overview",
+    "earnings": "earnings",
+    "pre_earnings": "pre_earnings",
+    "macro_impact": "macro_impact",
+    "geopolitical_impact": "geopolitical_impact",
+    "risk_review": "risk_review",
+    "comparison": "comparison",
+    "valuation": "valuation",
+    "filings": "filings",
     "why_moving": "bull_bear_thesis",
     "price_action": "deep_research",
     "latest_news": "deep_research",

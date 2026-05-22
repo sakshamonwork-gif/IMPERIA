@@ -36,7 +36,7 @@ class EvidenceService:
 
         self._collect_quote(ticker, evidence, citations, warnings)
         self._collect_profile(ticker, evidence, citations, warnings)
-        self._collect_news(ticker, evidence, citations, warnings, limit=5)
+        self._collect_news(ticker, evidence, citations, warnings, limit=5, company_name=plan.company_name, question=plan.question)
 
         return EvidenceBundle(
             ticker=ticker,
@@ -62,8 +62,8 @@ class EvidenceService:
 
         self._collect_quote(ticker, evidence, citations, warnings)
         self._collect_profile(ticker, evidence, citations, warnings)
-        self._collect_news(ticker, evidence, citations, warnings, limit=20)
-        self._collect_macro(evidence, citations, warnings)
+        self._collect_news(ticker, evidence, citations, warnings, limit=20, company_name=plan.company_name, question=plan.question)
+        self._collect_macro(evidence, citations, warnings, sector=_sector_from_evidence(evidence))
         self._collect_fundamentals(ticker, evidence, citations, warnings)
         self._collect_filings(ticker, evidence, citations, warnings)
         self._collect_sentiment(ticker, evidence, citations, warnings)
@@ -163,9 +163,11 @@ class EvidenceService:
         warnings: list[str],
         *,
         limit: int,
+        company_name: str = "",
+        question: str = "",
     ) -> None:
         try:
-            items = get_router().get_news(ticker, limit=limit)
+            items = get_router().get_news(ticker, limit=limit, company_name=company_name, question=question)
             for i, item in enumerate(items):
                 raw_pub = item.get("published_at")
                 pub_str = str(raw_pub) if raw_pub else None
@@ -201,9 +203,11 @@ class EvidenceService:
         evidence: list[EvidenceItem],
         citations: list[Citation],
         warnings: list[str],
+        *,
+        sector: str | None = None,
     ) -> None:
         try:
-            macro = get_router().get_macro_context()
+            macro = get_router().get_macro_context(sector=sector)
             provider = macro.get("source", "FRED")
             cit = make_citation("macro", provider, title="FRED Macro Indicators")
             citations.append(cit)
@@ -371,3 +375,12 @@ class EvidenceService:
         except Exception as exc:
             logger.debug("insider activity collection failed for %s: %s", ticker, exc)
             warnings.append(f"insider_collection_failed: {type(exc).__name__}")
+
+
+def _sector_from_evidence(evidence: list[EvidenceItem]) -> str | None:
+    for item in evidence:
+        if item.source_type == "profile":
+            sector = item.data.get("sector") or item.data.get("Sector")
+            if isinstance(sector, str) and sector.strip():
+                return sector
+    return None

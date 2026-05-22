@@ -133,7 +133,7 @@ user question
       -> research_factors   (10)
       -> risk               (11)
       -> balanced_thesis    (12)
-      -> research_synthesizer  (13) -- LLM-patchable for prose quality
+      -> research_synthesizer  (13) -- structured synthesis, optional LLM reasoning
       -> evidence_auditor      (14) -- always last, always deterministic
   -> DeepResearchResponse (agent_outputs, agent_trace, executive_summary,
                            bull/base/bear, risks, citations, data_quality)
@@ -154,7 +154,7 @@ This invariant is enforced structurally:
 |---|---|---|---|
 | 1 | `price_action` | Price Action Agent | Quote, volume, unusual movement detection |
 | 2 | `news_event` | News Agent | Material news, catalysts, headline analysis |
-| 3 | `market_context` | Macro & Market Agent | FRED macro indicators, sector context |
+| 3 | `market_context` | Macro & Market Agent | FRED indicators or ETF/index proxy context |
 | 4 | `sentiment` | Sentiment Agent | News/social sentiment scoring |
 | 5 | `fundamentals` | Fundamentals Agent | Revenue, EPS, margins, growth rates |
 | 6 | `earnings` | Earnings Agent | Earnings history, beat/miss, guidance |
@@ -171,7 +171,41 @@ This invariant is enforced structurally:
 - Each agent is a pure function: `run(bundle: dict, upstream: dict) -> dict`
 - Every agent output includes `not_investment_advice: True`
 - Evidence Auditor always runs last and is never LLM-refined
-- Research Synthesizer is the only agent LLM-refined by default
+- All eligible non-auditor agents are LLM-refined by default when an LLM key is configured
+
+### Specialized AI Agent Upgrade
+
+Phase 9 upgrades Deep Search agents from loose deterministic modules into strict
+specialized research agents:
+
+```
+deterministic extraction
+  -> strict agent schema
+  -> scoped evidence packet
+  -> optional LLM JSON reasoning
+  -> schema/citation/guardrail validation
+  -> deterministic fallback on failure
+```
+
+Every analytical agent keeps deterministic evidence extraction first. Optional
+DeepSeek or OpenAI-compatible reasoning is controlled by environment variables
+and never replaces the agent workflow. Invalid JSON, fabricated citations,
+direct advice language, missing keys, or provider errors all fall back to the
+strict deterministic output.
+
+LLM modes:
+
+| Mode | Behavior |
+|---|---|
+| `none` | no agent LLM reasoning |
+| `all` | all eligible non-auditor agents may use LLM reasoning |
+| `all_except_auditor` | same guardrail-friendly behavior as `all` |
+| `synthesis_only` | only the Final Report Agent may use LLM reasoning |
+| `selected` | only IDs in `IMPERIA_AGENT_LLM_SELECTED` may use LLM reasoning |
+| `all` | all eligible analytical agents may use LLM reasoning |
+
+The Evidence Auditor remains deterministic in every mode and always runs last.
+Deep Search remains agent-powered; it is never a generic LLM answer.
 
 ---
 
@@ -272,22 +306,29 @@ Key variables:
 |---|---|---|
 | `IMPERIA_DEMO_MODE` | `false` | Use deterministic fixtures (no live API calls) |
 | `DEEPSEEK_API_KEY` | -- | LLM refinement (priority 1) |
+| `DEEPSEEK_MODEL` | `deepseek-v4-pro` | Deep Search LLM model |
 | `ANTHROPIC_API_KEY` | -- | LLM refinement (priority 2) |
-| `FINANCIAL_MODELING_PREP_API_KEY` | -- | Quotes, profiles, fundamentals |
+| `FINANCIAL_MODELING_PREP_API_KEY` | -- | Quotes, profiles, fundamentals, news |
+| `FMP_API_KEY` | -- | Alias for Financial Modeling Prep |
 | `TWELVE_DATA_API_KEY` | -- | Real-time quotes (primary) |
-| `FRED_API_KEY` | -- | Macro data (9 FRED series) |
-| `NEWS_API_KEY` | -- | News articles (primary) |
+| `FRED_API_KEY` | -- | Macro data; ETF/index proxies are used if unset |
+| `MARKETAUX_API_KEY` | -- | Finance-specific news (preferred) |
+| `NEWS_API_KEY` | -- | General news fallback |
 | `TAVILY_API_KEY` | -- | Web search enrichment |
-| `IMPERIA_AGENT_LLM_REFINEMENT` | `synthesis_only` | Controls LLM refinement scope |
+| `SEC_USER_AGENT` | `IMPERIA personal research app contact@example.com` | Required header identity for SEC EDGAR |
+| `IMPERIA_AGENT_LLM_REFINEMENT` | `all` | Controls LLM refinement scope |
+| `IMPERIA_DEEPSEARCH_MAX_AGENT_OUTPUT_TOKENS` | `16000` | Agent LLM output token cap |
+| `IMPERIA_DEEPSEARCH_MAX_FINAL_OUTPUT_TOKENS` | `64000` | Final report LLM output token cap |
+| `IMPERIA_AGENT_LLM_SELECTED` | -- | Comma-separated agent IDs for selected mode |
 | `NEXT_PUBLIC_API_URL` | `http://localhost:8000` | Frontend -> backend URL |
 
-See `docs/ENVIRONMENT.md` for the full reference including all 22 variables and fallback chains.
+See `docs/ENVIRONMENT.md` for the full reference including provider aliases and fallback chains.
 
 ---
 
 ## Run Tests
 
-### Backend (all 546 tests)
+### Backend
 
 ```bash
 cd backend
@@ -324,7 +365,7 @@ npm run build       # Production build
 
 | Limitation | Impact | Phase |
 |---|---|---|
-| SEC filings, earnings, sentiment, insider providers are stubs | Deep Search agents use demo data for these dimensions | Phase 7 |
+| Earnings, sentiment, insider providers are partial | Deep Search agents clearly label unavailable dimensions | Phase 7 |
 | ResearchService is synchronous | Large requests block event loop; no background workers | Phase 7 |
 | NL screener is keyword-matching against stub database | Not live screening against all US equities | Phase 7 |
 | No persistent watchlist storage | Watchlist resets on server restart (in-memory) | Phase 7 |
@@ -335,7 +376,7 @@ npm run build       # Production build
 
 ## Future Improvements
 
-1. **Live provider data** -- Implement SEC EDGAR, earnings, Form 4, sentiment providers
+1. **Live provider data** -- Expand earnings, Form 4, sentiment, and institutional providers
 2. **Async research workers** -- Background thread pool for concurrent Deep Search jobs
 3. **SSE streaming** -- Real-time agent progress streaming to frontend
 4. **Persistent watchlist** -- SQLite-backed watchlist with user sessions

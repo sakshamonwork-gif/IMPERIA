@@ -161,6 +161,35 @@ class TestLLMClientComplete:
 
 
 class TestLLMClientCompleteJson:
+    def test_extract_json_object_accepts_raw_json(self):
+        from tradingagents.infra.llm.llm_client import _extract_json_object
+
+        assert _extract_json_object('{"summary": "Structured result"}') == {"summary": "Structured result"}
+
+    def test_extract_json_object_accepts_fenced_json(self):
+        from tradingagents.infra.llm.llm_client import _extract_json_object
+
+        assert _extract_json_object('```json\n{"summary": "Structured result"}\n```') == {
+            "summary": "Structured result"
+        }
+
+    def test_extract_json_object_accepts_leading_and_trailing_prose(self):
+        from tradingagents.infra.llm.llm_client import _extract_json_object
+
+        text = 'Here is the JSON:\n{"summary": "Structured result"}\nThanks.'
+
+        assert _extract_json_object(text) == {"summary": "Structured result"}
+
+    def test_extract_json_object_rejects_malformed_json(self):
+        from tradingagents.infra.llm.llm_client import _extract_json_object
+
+        assert _extract_json_object('{"summary": ') is None
+
+    def test_extract_json_object_rejects_empty_response(self):
+        from tradingagents.infra.llm.llm_client import _extract_json_object
+
+        assert _extract_json_object("") is None
+
     def test_complete_json_returns_parsed_object(self):
         import sys
 
@@ -203,7 +232,7 @@ class TestLLMClientCompleteJson:
 
         assert result == {"__llm_error__": "empty_response"}
 
-    def test_complete_json_markdown_response_returns_safe_error(self):
+    def test_complete_json_markdown_response_returns_parsed_object(self):
         import sys
 
         from tradingagents.infra.llm.llm_client import LLMClient
@@ -219,7 +248,67 @@ class TestLLMClientCompleteJson:
         with patch.dict(sys.modules, {"openai": mock_openai_module}):
             result = client.complete_json(system_prompt="Return JSON.", user_payload={})
 
-        assert result == {"__llm_error__": "malformed_json"}
+        assert result == {"summary": "Nope"}
+
+    def test_complete_json_prose_wrapped_response_returns_parsed_object(self):
+        import sys
+
+        from tradingagents.infra.llm.llm_client import LLMClient
+
+        client = LLMClient(provider="deepseek", api_key="test_key", model="deepseek-chat")
+        mock_response = MagicMock()
+        mock_response.choices = [MagicMock()]
+        mock_response.choices[0].message.content = 'Sure:\n{"summary": "Recovered"}\nDone.'
+
+        mock_openai_module = MagicMock()
+        mock_openai_module.OpenAI.return_value.chat.completions.create.return_value = mock_response
+
+        with patch.dict(sys.modules, {"openai": mock_openai_module}):
+            result = client.complete_json(system_prompt="Return JSON.", user_payload={})
+
+        assert result == {"summary": "Recovered"}
+
+    def test_complete_json_omits_max_tokens_when_none(self):
+        import sys
+
+        from tradingagents.infra.llm.llm_client import LLMClient
+
+        client = LLMClient(provider="deepseek", api_key="test_key", model="deepseek-chat")
+        mock_response = MagicMock()
+        mock_response.choices = [MagicMock()]
+        mock_response.choices[0].message.content = '{"summary": "No cap"}'
+
+        create = MagicMock(return_value=mock_response)
+        mock_openai_module = MagicMock()
+        mock_openai_module.OpenAI.return_value.chat.completions.create = create
+
+        with patch.dict(sys.modules, {"openai": mock_openai_module}):
+            result = client.complete_json(system_prompt="Return JSON.", user_payload={}, max_tokens=None)
+
+        assert result == {"summary": "No cap"}
+        assert "max_tokens" not in create.call_args.kwargs
+
+    def test_deepseek_v4_json_request_enables_reasoning_options(self):
+        import sys
+
+        from tradingagents.infra.llm.llm_client import LLMClient
+
+        client = LLMClient(provider="deepseek", api_key="test_key", model="deepseek-v4-pro")
+        mock_response = MagicMock()
+        mock_response.choices = [MagicMock()]
+        mock_response.choices[0].message.content = '{"summary": "DeepSeek V4"}'
+
+        create = MagicMock(return_value=mock_response)
+        mock_openai_module = MagicMock()
+        mock_openai_module.OpenAI.return_value.chat.completions.create = create
+
+        with patch.dict(sys.modules, {"openai": mock_openai_module}):
+            result = client.complete_json(system_prompt="Return JSON.", user_payload={})
+
+        assert result == {"summary": "DeepSeek V4"}
+        assert create.call_args.kwargs["response_format"] == {"type": "json_object"}
+        assert create.call_args.kwargs["extra_body"] == {"thinking": {"type": "enabled"}}
+        assert create.call_args.kwargs["reasoning_effort"] == "high"
 
     def test_get_llm_client_prefers_explicit_llm_config(self, monkeypatch):
         monkeypatch.setenv("LLM_PROVIDER", "deepseek")

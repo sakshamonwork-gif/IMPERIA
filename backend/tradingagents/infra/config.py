@@ -60,7 +60,7 @@ def get_alpha_vantage_api_key() -> str | None:
 
 
 def get_fmp_api_key() -> str | None:
-    return get_env_optional("FINANCIAL_MODELING_PREP_API_KEY")
+    return get_env_optional("FINANCIAL_MODELING_PREP_API_KEY") or get_env_optional("FMP_API_KEY")
 
 
 def get_twelve_data_api_key() -> str | None:
@@ -81,7 +81,11 @@ def get_newsdata_key() -> str | None:
 
 
 def get_thenewsapi_token() -> str | None:
-    return get_env_optional("THENEWSAPI_API_TOKEN")
+    return get_env_optional("THENEWSAPI_API_TOKEN") or get_env_optional("THENEWSAPI_API_KEY")
+
+
+def get_marketaux_api_key() -> str | None:
+    return get_env_optional("MARKETAUX_API_KEY")
 
 
 def get_tavily_api_key() -> str | None:
@@ -96,11 +100,11 @@ def get_deepseek_api_key() -> str | None:
 
 
 def get_deepseek_model() -> str:
-    return os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+    return os.getenv("DEEPSEEK_MODEL", "deepseek-v4-pro")
 
 
 def get_deepseek_fast_model() -> str:
-    return os.getenv("DEEPSEEK_FAST_MODEL", "deepseek-chat")
+    return os.getenv("DEEPSEEK_FAST_MODEL", "deepseek-v4-pro")
 
 
 # ── has_*() helpers -- return True if a key is non-empty and not a placeholder ──
@@ -142,6 +146,10 @@ def has_thenewsapi() -> bool:
 
 def has_tavily() -> bool:
     return _is_real_key(get_tavily_api_key())
+
+
+def has_marketaux() -> bool:
+    return _is_real_key(get_marketaux_api_key())
 
 
 def has_finnhub() -> bool:

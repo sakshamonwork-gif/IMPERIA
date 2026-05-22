@@ -39,7 +39,7 @@ class StockService:
 
     # Window string to approximate trading-day count
     _WINDOW_TO_DAYS: dict[str, int] = {
-        "1d": 1, "5d": 5, "1w": 7, "1mo": 30, "3m": 90,
+        "1d": 1, "5d": 5, "1w": 7, "1mo": 30, "3m": 90, "3mo": 90,
         "6m": 180, "1y": 365, "2y": 730, "5y": 1825,
     }
 
@@ -55,17 +55,24 @@ class StockService:
                 payload = price_history_to_chart_payload(ticker, history, window=window)
             else:
                 payload = empty_chart_payload(ticker, window)
+            chart = payload.model_dump()
             return {
                 "ticker": ticker,
-                "chart": payload.model_dump(),
+                "window": window,
+                "points": _chart_points(chart.get("data", {}).get("rows", [])),
+                "chart": chart,
+                "warnings": [],
                 "not_investment_advice": True,
             }
         except Exception as exc:
             from tradingagents.services.chart_payloads import empty_chart_payload
             logger.debug("stock_chart_failed ticker=%s error=%s", ticker, exc)
+            chart = empty_chart_payload(ticker, window).model_dump()
             return {
                 "ticker": ticker,
-                "chart": empty_chart_payload(ticker, window).model_dump(),
+                "window": window,
+                "points": [],
+                "chart": chart,
                 "warnings": [f"chart_unavailable: {type(exc).__name__}"],
                 "not_investment_advice": True,
             }
@@ -176,3 +183,23 @@ class StockService:
                 "warnings": [f"filings_unavailable: {type(exc).__name__}"],
                 "not_investment_advice": True,
             }
+
+
+def _chart_points(rows: Any) -> list[dict[str, Any]]:
+    """Map provider/chart rows to the frontend's top-level point contract."""
+    if not isinstance(rows, list):
+        return []
+    points: list[dict[str, Any]] = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        date = row.get("date") or row.get("Date") or row.get("timestamp") or row.get("time")
+        close = row.get("close") if row.get("close") is not None else row.get("Close")
+        volume = row.get("volume") if row.get("volume") is not None else row.get("Volume")
+        if date is None or close is None:
+            continue
+        point: dict[str, Any] = {"date": str(date), "close": close}
+        if volume is not None:
+            point["volume"] = volume
+        points.append(point)
+    return points

@@ -26,8 +26,26 @@ _FRED_SERIES = {
 }
 
 
-def get_macro_context() -> dict[str, Any]:
-    """Return FRED macro context. Returns empty indicators if key is not set."""
+_SECTOR_ETF = {
+    "technology": "XLK",
+    "communication services": "XLC",
+    "consumer staples": "XLP",
+    "consumer defensive": "XLP",
+    "consumer discretionary": "XLY",
+    "financials": "XLF",
+    "financial services": "XLF",
+    "healthcare": "XLV",
+    "health care": "XLV",
+    "energy": "XLE",
+    "industrials": "XLI",
+    "materials": "XLB",
+    "utilities": "XLU",
+    "real estate": "XLRE",
+}
+
+
+def get_macro_context(*, sector: str | None = None) -> dict[str, Any]:
+    """Return FRED macro context or market proxy context when FRED is unavailable."""
     from tradingagents.providers.demo.provider import is_demo_mode, get_demo_macro
 
     if is_demo_mode():
@@ -35,13 +53,10 @@ def get_macro_context() -> dict[str, Any]:
 
     api_key = os.getenv("FRED_API_KEY")
     if not api_key:
-        return {
-            "source": "FRED",
-            "warnings": [
-                "FRED_API_KEY not configured; macro context unavailable. "
-                "Agents should use ETF/index proxies for macro context."
-            ],
-        }
+        return _market_proxy_context(
+            sector=sector,
+            warnings=["FRED_API_KEY not configured; using ETF/index proxies for macro context."],
+        )
 
     indicators: dict[str, Any] = {}
     warnings: list[str] = []
@@ -77,6 +92,65 @@ def get_macro_context() -> dict[str, Any]:
         warnings.append(f"FRED fetch failed: {type(exc).__name__}")
 
     return {"source": "FRED", "warnings": warnings, **indicators}
+
+
+def _market_proxy_context(*, sector: str | None, warnings: list[str] | None = None) -> dict[str, Any]:
+    proxies = ["SPY", "QQQ", "DIA", "IWM"]
+    sector_etf = _sector_etf(sector)
+    if sector_etf and sector_etf not in proxies:
+        proxies.append(sector_etf)
+
+    quote_map: dict[str, dict[str, Any]] = {}
+    for symbol in proxies:
+        try:
+            from tradingagents.providers.market_data import get_quote
+            quote = get_quote(symbol)
+        except Exception as exc:
+            logger.debug("macro_proxy_quote_failed symbol=%s error=%s", symbol, type(exc).__name__)
+            quote = {"ticker": symbol, "price": None, "change_pct": None, "source": "unavailable"}
+        quote_map[symbol] = {
+            "ticker": symbol,
+            "price": quote.get("price"),
+            "change_pct": quote.get("change_pct"),
+            "source": quote.get("source", "market_data"),
+            "warnings": quote.get("warnings", []),
+        }
+
+    broad_changes = [
+        value.get("change_pct")
+        for key, value in quote_map.items()
+        if key in {"SPY", "QQQ", "DIA", "IWM"} and isinstance(value.get("change_pct"), (int, float))
+    ]
+    avg_broad = sum(broad_changes) / len(broad_changes) if broad_changes else None
+    sector_change = quote_map.get(sector_etf or "", {}).get("change_pct") if sector_etf else None
+
+    return {
+        "source": "market_proxy",
+        "warnings": warnings or [],
+        "proxies": quote_map,
+        "broad_market_change_pct": avg_broad,
+        "broad_market_direction": _direction(avg_broad),
+        "sector": sector,
+        "sector_etf": sector_etf,
+        "sector_change_pct": sector_change,
+        "sector_direction": _direction(sector_change if isinstance(sector_change, (int, float)) else None),
+    }
+
+
+def _sector_etf(sector: str | None) -> str | None:
+    if not sector:
+        return None
+    return _SECTOR_ETF.get(sector.strip().lower())
+
+
+def _direction(change_pct: float | None) -> str:
+    if change_pct is None:
+        return "unknown"
+    if change_pct > 0.1:
+        return "positive"
+    if change_pct < -0.1:
+        return "negative"
+    return "mixed"
 
 
 def get_yield_curve() -> dict[str, Any]:
