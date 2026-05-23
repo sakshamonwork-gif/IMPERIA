@@ -138,6 +138,10 @@ def _bundle_to_dict(bundle: EvidenceBundle, question: str) -> dict[str, Any]:
 
     # Fundamentals / metrics
     fund_data = first_data("fundamentals")
+    if fund_data and "latest_metrics" in fund_data:
+        for key, field_dict in fund_data["latest_metrics"].items():
+            if isinstance(field_dict, dict) and "value" in field_dict:
+                fund_data[key] = field_dict["value"]
     metrics = {"fundamentals": fund_data, "profile": profile_data}
 
     # Citations as plain dicts (compatible with citation_ids() helper)
@@ -296,7 +300,14 @@ def _apply_agent_reasoning(
         _build_agent_specific_evidence(agent_id, bundle_dict, base_bundle),
     )
 
-    if not _should_refine(agent_id, spec):
+    refinement_attempted = _should_refine(agent_id, spec)
+    if not refinement_attempted:
+        # Attach trace metadata for the loop to extract
+        deterministic_output["_trace_refinement_attempted"] = False
+        deterministic_output["_trace_llm_provider"] = None
+        deterministic_output["_trace_llm_model"] = None
+        deterministic_output["_trace_fallback_reason"] = None
+        deterministic_output["_trace_validation_error_type"] = None
         return deterministic_output
 
     try:
@@ -322,17 +333,35 @@ def _apply_agent_reasoning(
             temperature=0.1,
         )
     except Exception:
-        return _llm_fallback(deterministic_output, "request_failed", spec, client=client)
+        fb = _llm_fallback(deterministic_output, "request_failed", spec, client=client)
+        fb["_trace_refinement_attempted"] = True
+        fb["_trace_llm_provider"] = getattr(client, "provider", None)
+        fb["_trace_llm_model"] = getattr(client, "model", None)
+        fb["_trace_fallback_reason"] = "request_failed"
+        fb["_trace_validation_error_type"] = None
+        return fb
 
     if not isinstance(llm_json, dict):
-        return _llm_fallback(deterministic_output, "malformed_json", spec)
+        fb = _llm_fallback(deterministic_output, "malformed_json", spec)
+        fb["_trace_refinement_attempted"] = True
+        fb["_trace_llm_provider"] = None
+        fb["_trace_llm_model"] = None
+        fb["_trace_fallback_reason"] = "malformed_json"
+        fb["_trace_validation_error_type"] = None
+        return fb
 
     llm_error = llm_json.get("__llm_error__")
     if llm_error:
         reason = str(llm_error)
         if reason not in {"empty_response", "malformed_json", "request_failed", "unknown_provider"}:
             reason = "request_failed"
-        return _llm_fallback(deterministic_output, reason, spec)
+        fb = _llm_fallback(deterministic_output, reason, spec)
+        fb["_trace_refinement_attempted"] = True
+        fb["_trace_llm_provider"] = None
+        fb["_trace_llm_model"] = None
+        fb["_trace_fallback_reason"] = reason
+        fb["_trace_validation_error_type"] = None
+        return fb
 
     candidate = {
         **deterministic_output,
@@ -356,7 +385,13 @@ def _apply_agent_reasoning(
     try:
         validated = spec.output_schema.model_validate(candidate).model_dump()
     except Exception:
-        return _llm_fallback(deterministic_output, "schema_validation_failed", spec, client=client)
+        fb = _llm_fallback(deterministic_output, "schema_validation_failed", spec, client=client)
+        fb["_trace_refinement_attempted"] = True
+        fb["_trace_llm_provider"] = getattr(client, "provider", None)
+        fb["_trace_llm_model"] = getattr(client, "model", None)
+        fb["_trace_fallback_reason"] = "schema_validation_failed"
+        fb["_trace_validation_error_type"] = "schema_validation_failed"
+        return fb
 
     citation_violations = validate_agent_citations(
         agent_id=agent_id,
@@ -369,24 +404,42 @@ def _apply_agent_reasoning(
         require_material_claim_citations=spec.requires_claim_citations,
     )
     if citation_violations:
-        return _llm_fallback(
+        fb = _llm_fallback(
             deterministic_output,
             "citation_validation_failed",
             spec,
             client=client,
             guardrail_violations=[],
         )
+        fb["_trace_refinement_attempted"] = True
+        fb["_trace_llm_provider"] = getattr(client, "provider", None)
+        fb["_trace_llm_model"] = getattr(client, "model", None)
+        fb["_trace_fallback_reason"] = "citation_validation_failed"
+        fb["_trace_validation_error_type"] = "citation_validation_failed"
+        return fb
 
     guardrail_violations = validate_no_investment_advice(validated)
     if guardrail_violations:
-        return _llm_fallback(
+        fb = _llm_fallback(
             deterministic_output,
             "guardrail_validation_failed",
             spec,
             client=client,
             guardrail_violations=guardrail_violations,
         )
+        fb["_trace_refinement_attempted"] = True
+        fb["_trace_llm_provider"] = getattr(client, "provider", None)
+        fb["_trace_llm_model"] = getattr(client, "model", None)
+        fb["_trace_fallback_reason"] = "guardrail_validation_failed"
+        fb["_trace_validation_error_type"] = "guardrail_validation_failed"
+        return fb
 
+    # Successful LLM reasoning
+    validated["_trace_refinement_attempted"] = True
+    validated["_trace_llm_provider"] = getattr(client, "provider", None)
+    validated["_trace_llm_model"] = getattr(client, "model", None)
+    validated["_trace_fallback_reason"] = None
+    validated["_trace_validation_error_type"] = None
     return validated
 
 
@@ -591,6 +644,13 @@ class ExpertAgentRuntime:
                     upstream=outputs,
                     spec=spec,
                 )
+                # Extract and clean trace metadata from result
+                trace_refinement_attempted = result.pop("_trace_refinement_attempted", False)
+                trace_llm_provider = result.pop("_trace_llm_provider", None)
+                trace_llm_model = result.pop("_trace_llm_model", None)
+                trace_fallback_reason = result.pop("_trace_fallback_reason", None)
+                trace_validation_error_type = result.pop("_trace_validation_error_type", None)
+
                 outputs[agent_id] = result
                 latency_ms = int((time.perf_counter() - started) * 1000)
                 result_warnings = result.get("warnings", [])
@@ -603,9 +663,11 @@ class ExpertAgentRuntime:
                     latency_ms=latency_ms,
                     warnings=result_warnings[:3],
                     reasoning_mode=result.get("reasoning_mode", "deterministic"),
-                    llm_provider=(result.get("llm") or {}).get("provider") if isinstance(result.get("llm"), dict) else None,
-                    llm_model=(result.get("llm") or {}).get("model") if isinstance(result.get("llm"), dict) else None,
-                    fallback_reason=(result.get("llm") or {}).get("fallback_reason") if isinstance(result.get("llm"), dict) else None,
+                    llm_provider=trace_llm_provider or ((result.get("llm") or {}).get("provider") if isinstance(result.get("llm"), dict) else None),
+                    llm_model=trace_llm_model or ((result.get("llm") or {}).get("model") if isinstance(result.get("llm"), dict) else None),
+                    fallback_reason=trace_fallback_reason or ((result.get("llm") or {}).get("fallback_reason") if isinstance(result.get("llm"), dict) else None),
+                    was_refinement_attempted=trace_refinement_attempted,
+                    validation_error_type=trace_validation_error_type,
                 )
                 all_warnings.extend(result_warnings)
             except Exception as exc:

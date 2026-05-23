@@ -1,0 +1,1752 @@
+{
+  "/Users/imperia/IMPERIA-clean/frontend/postcss.config.mjs": {
+    "mtime": 1779383894.8671854,
+    "ast_hash": "239f3ebf717465dc636818a1a619398d",
+    "semantic_hash": "239f3ebf717465dc636818a1a619398d"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/next-env.d.ts": {
+    "mtime": 1779391990.7523727,
+    "ast_hash": "2a74d3909800ca5467fa83b0ab4a4890",
+    "semantic_hash": "2a74d3909800ca5467fa83b0ab4a4890"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/package.json": {
+    "mtime": 1779384536.2001193,
+    "ast_hash": "4083763deec2cddd7a9d187c4ff0a1cc",
+    "semantic_hash": "4083763deec2cddd7a9d187c4ff0a1cc"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/tsconfig.json": {
+    "mtime": 1779383894.8677316,
+    "ast_hash": "02fc19ad21338c2ab820a70136310db4",
+    "semantic_hash": "02fc19ad21338c2ab820a70136310db4"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/eslint.config.mjs": {
+    "mtime": 1779384465.970821,
+    "ast_hash": "01b9cd7e718e6eb2fdfca992bf93fb3f",
+    "semantic_hash": "01b9cd7e718e6eb2fdfca992bf93fb3f"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/next.config.ts": {
+    "mtime": 1779383894.8667145,
+    "ast_hash": "9b77af189a21a7a64e4bd7a426f64176",
+    "semantic_hash": "9b77af189a21a7a64e4bd7a426f64176"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/app/layout.tsx": {
+    "mtime": 1779384021.9833434,
+    "ast_hash": "0f47d90fd95786417d939578f83d8ae7",
+    "semantic_hash": "0f47d90fd95786417d939578f83d8ae7"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/app/page.tsx": {
+    "mtime": 1779384475.1028786,
+    "ast_hash": "3ea75b7183080186a29ff248b0b4ef29",
+    "semantic_hash": "3ea75b7183080186a29ff248b0b4ef29"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/app/research/page.tsx": {
+    "mtime": 1779384487.9698486,
+    "ast_hash": "6d1c314d334075a3e6e39e143a42ce0d",
+    "semantic_hash": "6d1c314d334075a3e6e39e143a42ce0d"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/app/screener/page.tsx": {
+    "mtime": 1779384506.9094937,
+    "ast_hash": "ab3e6dd1e293f3a41be493c7c01a9113",
+    "semantic_hash": "ab3e6dd1e293f3a41be493c7c01a9113"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/app/compare/page.tsx": {
+    "mtime": 1779384497.4723794,
+    "ast_hash": "54e4fd70347443d46b28e950fd39482c",
+    "semantic_hash": "54e4fd70347443d46b28e950fd39482c"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/app/stock/[ticker]/page.tsx": {
+    "mtime": 1779384516.2279735,
+    "ast_hash": "99b2323e241aae028e1e1bfce10b29db",
+    "semantic_hash": "99b2323e241aae028e1e1bfce10b29db"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/research/DeepSearchRunner.tsx": {
+    "mtime": 1779473086.557625,
+    "ast_hash": "daa6a503440374cfa5bce1f785e7d3db",
+    "semantic_hash": "daa6a503440374cfa5bce1f785e7d3db"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/research/AgentCard.tsx": {
+    "mtime": 1779395639.803877,
+    "ast_hash": "e69dd8739974b3388a5c844ff26ca6a6",
+    "semantic_hash": "e69dd8739974b3388a5c844ff26ca6a6"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/research/ResearchReport.tsx": {
+    "mtime": 1779479993.3753855,
+    "ast_hash": "89ada56012256023d221841e6965ea65",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/research/DataQualityNotes.tsx": {
+    "mtime": 1779479960.9224737,
+    "ast_hash": "55d31f54507e649009aa6ccbe69f8785",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/research/AgentProgressList.tsx": {
+    "mtime": 1779384163.951303,
+    "ast_hash": "01a7e601c28564276dedaeccc4d13c0d",
+    "semantic_hash": "01a7e601c28564276dedaeccc4d13c0d"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/chat/ChatComposer.tsx": {
+    "mtime": 1779384136.2303681,
+    "ast_hash": "565634cd8dc27ffa7945184cdb1865e1",
+    "semantic_hash": "565634cd8dc27ffa7945184cdb1865e1"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/chat/AnswerPanel.tsx": {
+    "mtime": 1779384121.308497,
+    "ast_hash": "6f621af672147aa12be6252e94196a88",
+    "semantic_hash": "6f621af672147aa12be6252e94196a88"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/chat/FollowUpQuestions.tsx": {
+    "mtime": 1779384097.3242867,
+    "ast_hash": "fe112da94b539a4f0d632d26a97242d6",
+    "semantic_hash": "fe112da94b539a4f0d632d26a97242d6"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/chat/MovementDrivers.tsx": {
+    "mtime": 1779399444.380089,
+    "ast_hash": "618fccf1344c847f8c39a61bbc34b8b6",
+    "semantic_hash": "618fccf1344c847f8c39a61bbc34b8b6"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/charts/StockChart.tsx": {
+    "mtime": 1779384082.8306363,
+    "ast_hash": "aee44c64fa2172e8672f607ff21fc1b1",
+    "semantic_hash": "aee44c64fa2172e8672f607ff21fc1b1"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/common/RiskList.tsx": {
+    "mtime": 1779384049.615738,
+    "ast_hash": "03d1110713a407823ca5c0a3f02a7ffb",
+    "semantic_hash": "03d1110713a407823ca5c0a3f02a7ffb"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/common/StatusBadge.tsx": {
+    "mtime": 1779395647.4200857,
+    "ast_hash": "efaed1dcd33a6d841d97b9c3a8b266c3",
+    "semantic_hash": "efaed1dcd33a6d841d97b9c3a8b266c3"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/common/CitationList.tsx": {
+    "mtime": 1779480126.5346117,
+    "ast_hash": "934f53e980e0493a0aade7de4122bd2f",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/common/ScenarioCards.tsx": {
+    "mtime": 1779479934.5035493,
+    "ast_hash": "06db220a749d6351a07de743c0b642af",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/components/watchlist/WatchlistPanel.tsx": {
+    "mtime": 1779384233.4400191,
+    "ast_hash": "ab9b42aa76db33a72b4037fdfd6e8db5",
+    "semantic_hash": "ab9b42aa76db33a72b4037fdfd6e8db5"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/lib/utils.ts": {
+    "mtime": 1779384000.3575053,
+    "ast_hash": "196499889e776388bb57821e028cfe16",
+    "semantic_hash": "196499889e776388bb57821e028cfe16"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/lib/api.ts": {
+    "mtime": 1779384520.0927944,
+    "ast_hash": "6c3c251cd28d879b0670acd88bc53d68",
+    "semantic_hash": "6c3c251cd28d879b0670acd88bc53d68"
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/lib/types.ts": {
+    "mtime": 1779473045.6672645,
+    "ast_hash": "d03cd00c4a34fe367b30ba5ff6217283",
+    "semantic_hash": "d03cd00c4a34fe367b30ba5ff6217283"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/conftest.py": {
+    "mtime": 1779316159.9732573,
+    "ast_hash": "05f80f85161d5d867fb101df65a33f32",
+    "semantic_hash": "05f80f85161d5d867fb101df65a33f32"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/api.py": {
+    "mtime": 1779386583.2662587,
+    "ast_hash": "d5a2f5decec47920af13c9cfda692506",
+    "semantic_hash": "d5a2f5decec47920af13c9cfda692506"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_evidence_service_router.py": {
+    "mtime": 1779386778.5606992,
+    "ast_hash": "902aa6a6fa480277483402411b1a5fe9",
+    "semantic_hash": "902aa6a6fa480277483402411b1a5fe9"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_deep_search_orchestration.py": {
+    "mtime": 1779383418.5632417,
+    "ast_hash": "64591138739dc8dcd99ca712df2d4609",
+    "semantic_hash": "64591138739dc8dcd99ca712df2d4609"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_evidence_auditor_gate.py": {
+    "mtime": 1779473019.4533093,
+    "ast_hash": "1cf51bb8c4c6edac4d09702fc6987f73",
+    "semantic_hash": "1cf51bb8c4c6edac4d09702fc6987f73"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_deep_research_service.py": {
+    "mtime": 1779395655.1400447,
+    "ast_hash": "53770843f6a1606d67cc385d27a4f850",
+    "semantic_hash": "53770843f6a1606d67cc385d27a4f850"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_deep_search_not_generic_llm.py": {
+    "mtime": 1779347507.3463094,
+    "ast_hash": "7b1d2a2d44694ba87c229a9e3308cf63",
+    "semantic_hash": "7b1d2a2d44694ba87c229a9e3308cf63"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_chart_payloads.py": {
+    "mtime": 1779317478.8533432,
+    "ast_hash": "1bdc121304ff6ca754548e4a3f07c589",
+    "semantic_hash": "1bdc121304ff6ca754548e4a3f07c589"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_watchlist_no_portfolio.py": {
+    "mtime": 1779383442.4946156,
+    "ast_hash": "631c3760168f7ec63e576810c7797e76",
+    "semantic_hash": "631c3760168f7ec63e576810c7797e76"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_stock_service_chart_contract.py": {
+    "mtime": 1779472401.3605227,
+    "ast_hash": "a61b9544ff3cdb652850ff52571a18dd",
+    "semantic_hash": "a61b9544ff3cdb652850ff52571a18dd"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_evidence_service.py": {
+    "mtime": 1779317743.5332198,
+    "ast_hash": "865e9365902fc336e971bf76b166c78a",
+    "semantic_hash": "865e9365902fc336e971bf76b166c78a"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_agent_runtime_v2.py": {
+    "mtime": 1779393458.2917025,
+    "ast_hash": "4ce3d90e8d42ed6c1f72f4ce6f1f1fe1",
+    "semantic_hash": "4ce3d90e8d42ed6c1f72f4ce6f1f1fe1"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_agent_llm_reasoning.py": {
+    "mtime": 1779472224.8037927,
+    "ast_hash": "9c2484bbf6f673dfaf86289987d18c93",
+    "semantic_hash": "9c2484bbf6f673dfaf86289987d18c93"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_safety.py": {
+    "mtime": 1779316329.4969378,
+    "ast_hash": "c9fe2f2cfb6cf47c9cb854814b406d80",
+    "semantic_hash": "c9fe2f2cfb6cf47c9cb854814b406d80"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_agent_guardrails.py": {
+    "mtime": 1779392775.1428394,
+    "ast_hash": "90953f46e267859f3fbcc6aab75763b8",
+    "semantic_hash": "90953f46e267859f3fbcc6aab75763b8"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_admin_route.py": {
+    "mtime": 1779386759.1547558,
+    "ast_hash": "3e5fe0d37ac0ec3b688de05c96308ef0",
+    "semantic_hash": "3e5fe0d37ac0ec3b688de05c96308ef0"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/__init__.py": {
+    "mtime": 1779316152.8604567,
+    "ast_hash": "8c0880fdf1111a4fd7f7267959846f09",
+    "semantic_hash": "8c0880fdf1111a4fd7f7267959846f09"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_env_safety.py": {
+    "mtime": 1779316348.136126,
+    "ast_hash": "f1d62286e84709a42896a90baee41c37",
+    "semantic_hash": "f1d62286e84709a42896a90baee41c37"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_agent_evidence_packets.py": {
+    "mtime": 1779393446.1091042,
+    "ast_hash": "9dd4bcfad843097bb9d0f328678654b8",
+    "semantic_hash": "9dd4bcfad843097bb9d0f328678654b8"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_agent_adapters.py": {
+    "mtime": 1779393420.2175725,
+    "ast_hash": "f54741242cde520ed285444b0e187c06",
+    "semantic_hash": "f54741242cde520ed285444b0e187c06"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_fred_expanded.py": {
+    "mtime": 1779472790.9825437,
+    "ast_hash": "19df6bb4093cbf3b5215bef914a8dcbe",
+    "semantic_hash": "19df6bb4093cbf3b5215bef914a8dcbe"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_llm_client.py": {
+    "mtime": 1779472170.7501428,
+    "ast_hash": "c9ec8590bdc942e297fdc50fbf55aa92",
+    "semantic_hash": "c9ec8590bdc942e297fdc50fbf55aa92"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_agent_citation_validation.py": {
+    "mtime": 1779392761.9372058,
+    "ast_hash": "0b1b8dba370c779a28227c1c0339223e",
+    "semantic_hash": "0b1b8dba370c779a28227c1c0339223e"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_news_relevance.py": {
+    "mtime": 1779472501.11085,
+    "ast_hash": "f075323fb3291d9c88d44fbdff8e7d97",
+    "semantic_hash": "f075323fb3291d9c88d44fbdff8e7d97"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_agent_evidence_service.py": {
+    "mtime": 1779472802.945144,
+    "ast_hash": "8d67852b56fdb9c102b16919bc133e1b",
+    "semantic_hash": "8d67852b56fdb9c102b16919bc133e1b"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_sec_filings_provider.py": {
+    "mtime": 1779472871.7821536,
+    "ast_hash": "44273c54b7b9cac1dd734502ae0b5f98",
+    "semantic_hash": "44273c54b7b9cac1dd734502ae0b5f98"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_fmp_provider.py": {
+    "mtime": 1779386661.43548,
+    "ast_hash": "9e321d7525a31d3307c3ee91e09e655e",
+    "semantic_hash": "9e321d7525a31d3307c3ee91e09e655e"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_expert_agent_runtime.py": {
+    "mtime": 1779347428.589671,
+    "ast_hash": "df97f599d65bf6ba0155cce20289609c",
+    "semantic_hash": "df97f599d65bf6ba0155cce20289609c"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_evidence_auditor.py": {
+    "mtime": 1779347458.2822013,
+    "ast_hash": "03ba3342c6ec896129c9c5ae2b44495a",
+    "semantic_hash": "03ba3342c6ec896129c9c5ae2b44495a"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_fast_answer_service.py": {
+    "mtime": 1779383430.8526046,
+    "ast_hash": "6ff8b3e5b8c48f18a39c848e9a714d1e",
+    "semantic_hash": "6ff8b3e5b8c48f18a39c848e9a714d1e"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_ticker_resolver.py": {
+    "mtime": 1779316272.595076,
+    "ast_hash": "af7bf64f53f07a4cb8653520f4076942",
+    "semantic_hash": "af7bf64f53f07a4cb8653520f4076942"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_api_routes.py": {
+    "mtime": 1779383368.0763924,
+    "ast_hash": "9e988584bb7de7f58056c71d88eea36f",
+    "semantic_hash": "9e988584bb7de7f58056c71d88eea36f"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_citations.py": {
+    "mtime": 1779317724.909409,
+    "ast_hash": "942a1783418fc770220e75c75cc11ab2",
+    "semantic_hash": "942a1783418fc770220e75c75cc11ab2"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_eodhd_provider.py": {
+    "mtime": 1779386797.3295226,
+    "ast_hash": "4f4142cb62f874f13409d34bcd5389c9",
+    "semantic_hash": "4f4142cb62f874f13409d34bcd5389c9"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_schemas.py": {
+    "mtime": 1779316301.2435756,
+    "ast_hash": "e9905b3df3bf01a430e78efb96b47a4e",
+    "semantic_hash": "e9905b3df3bf01a430e78efb96b47a4e"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_twelve_data_provider.py": {
+    "mtime": 1779386672.7819362,
+    "ast_hash": "4aebb0760de0b1cf86e2b28d27ac016d",
+    "semantic_hash": "4aebb0760de0b1cf86e2b28d27ac016d"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_provider_router.py": {
+    "mtime": 1779473940.882663,
+    "ast_hash": "93236fae6e8ca407ff390c827c5dbdbb",
+    "semantic_hash": "93236fae6e8ca407ff390c827c5dbdbb"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_provider_safety.py": {
+    "mtime": 1779317538.8297048,
+    "ast_hash": "b913665d26e513eaa4801cb2d5d445e7",
+    "semantic_hash": "b913665d26e513eaa4801cb2d5d445e7"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_agent_registry.py": {
+    "mtime": 1779347399.263918,
+    "ast_hash": "f29913ab33738db9c4f92e515bf33b8a",
+    "semantic_hash": "f29913ab33738db9c4f92e515bf33b8a"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_chat_service_routing.py": {
+    "mtime": 1779473151.571305,
+    "ast_hash": "a0c71dc5a4ad2d16b395069eccfc1a4a",
+    "semantic_hash": "a0c71dc5a4ad2d16b395069eccfc1a4a"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_evidence_auditor_strict.py": {
+    "mtime": 1779395120.4243104,
+    "ast_hash": "3fa53d4307d0cce141d8489ae97725ac",
+    "semantic_hash": "3fa53d4307d0cce141d8489ae97725ac"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_agent_specs.py": {
+    "mtime": 1779396355.056429,
+    "ast_hash": "0b747aeac1b31263b9ee1f7c2713469d",
+    "semantic_hash": "0b747aeac1b31263b9ee1f7c2713469d"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_agent_schemas.py": {
+    "mtime": 1779392722.954817,
+    "ast_hash": "cd5dcbe32f553164fc89478dbc03cc0f",
+    "semantic_hash": "cd5dcbe32f553164fc89478dbc03cc0f"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_news_providers.py": {
+    "mtime": 1779389526.3041308,
+    "ast_hash": "6a9f512b6323dd638fa09250286c4ebf",
+    "semantic_hash": "6a9f512b6323dd638fa09250286c4ebf"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_config_helpers.py": {
+    "mtime": 1779472256.2567606,
+    "ast_hash": "764fd5cb7808f1a68360e1175ab9f767",
+    "semantic_hash": "764fd5cb7808f1a68360e1175ab9f767"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/__init__.py": {
+    "mtime": 1779316137.4458594,
+    "ast_hash": "4ddf7630b2595ff7bca2dc8bc66136e6",
+    "semantic_hash": "4ddf7630b2595ff7bca2dc8bc66136e6"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/infra/config.py": {
+    "mtime": 1779472234.6760592,
+    "ast_hash": "7a6c9d0bae6dc89d90816f17239545a1",
+    "semantic_hash": "7a6c9d0bae6dc89d90816f17239545a1"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/infra/__init__.py": {
+    "mtime": 1779316150.7839558,
+    "ast_hash": "b38645691e986b4c00e7892aea0897e8",
+    "semantic_hash": "b38645691e986b4c00e7892aea0897e8"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/infra/watchlist.py": {
+    "mtime": 1779383178.9790916,
+    "ast_hash": "e6311d94b7a292747e2dc18ecd6ea114",
+    "semantic_hash": "e6311d94b7a292747e2dc18ecd6ea114"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/infra/http.py": {
+    "mtime": 1779389170.5570486,
+    "ast_hash": "bcfb00e3fc72174324432569449fc514",
+    "semantic_hash": "bcfb00e3fc72174324432569449fc514"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/infra/llm/__init__.py": {
+    "mtime": 1779386383.3379095,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/infra/llm/llm_client.py": {
+    "mtime": 1779472143.7648873,
+    "ast_hash": "4ebf7a00c5643ac85b3200a59835d394",
+    "semantic_hash": "4ebf7a00c5643ac85b3200a59835d394"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/infra/cache/__init__.py": {
+    "mtime": 1779317195.2272537,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/infra/cache/sqlite.py": {
+    "mtime": 1779317231.8067286,
+    "ast_hash": "43b8d7f806a011848c33ac1248c0bfad",
+    "semantic_hash": "43b8d7f806a011848c33ac1248c0bfad"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/__init__.py": {
+    "mtime": 1779316140.3631644,
+    "ast_hash": "46f69b3a5c83d0de8617bbc0f39cfe48",
+    "semantic_hash": "46f69b3a5c83d0de8617bbc0f39cfe48"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/research/expert_agent_runtime.py": {
+    "mtime": 1779479789.2350984,
+    "ast_hash": "f0e47414791b671450db5289a41313bd",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/research/__init__.py": {
+    "mtime": 1779316142.2633343,
+    "ast_hash": "1d52d22db26a2ecf722be0986849bb2b",
+    "semantic_hash": "1d52d22db26a2ecf722be0986849bb2b"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/specs.py": {
+    "mtime": 1779392618.7827609,
+    "ast_hash": "1d557746973dd0f3610c00f9abaeebfd",
+    "semantic_hash": "1d557746973dd0f3610c00f9abaeebfd"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/evidence_packets.py": {
+    "mtime": 1779472724.3009129,
+    "ast_hash": "9aaa8d003c6618cb4741820a5aab8046",
+    "semantic_hash": "9aaa8d003c6618cb4741820a5aab8046"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/registry.py": {
+    "mtime": 1779347324.4618676,
+    "ast_hash": "84de8b35249105e6b4395b96f8a03800",
+    "semantic_hash": "84de8b35249105e6b4395b96f8a03800"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/__init__.py": {
+    "mtime": 1779316145.6325889,
+    "ast_hash": "303a58a41f59b2c018805c6a5e25bafa",
+    "semantic_hash": "303a58a41f59b2c018805c6a5e25bafa"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/prompts.py": {
+    "mtime": 1779479857.8239133,
+    "ast_hash": "bdbfd4a29b764eb1d77a4553cefde79f",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/shared.py": {
+    "mtime": 1779347094.5496457,
+    "ast_hash": "7d9382d433a04f23a8532781c626f9ee",
+    "semantic_hash": "7d9382d433a04f23a8532781c626f9ee"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/adapters.py": {
+    "mtime": 1779393249.7818608,
+    "ast_hash": "d259afa4d6fc44686bfc54fd3e17a545",
+    "semantic_hash": "d259afa4d6fc44686bfc54fd3e17a545"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/validation.py": {
+    "mtime": 1779392676.4180179,
+    "ast_hash": "48c30c8d13b79232c04fe588a3c40ea8",
+    "semantic_hash": "48c30c8d13b79232c04fe588a3c40ea8"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/market_context_agent.py": {
+    "mtime": 1779472715.4678729,
+    "ast_hash": "b819e5ca8fe35bf65d3783128777d56e",
+    "semantic_hash": "b819e5ca8fe35bf65d3783128777d56e"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/earnings_agent.py": {
+    "mtime": 1779347177.4581792,
+    "ast_hash": "67e87aabc462dfc204424dce5835e322",
+    "semantic_hash": "67e87aabc462dfc204424dce5835e322"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/sec_filings_agent.py": {
+    "mtime": 1779347190.1567779,
+    "ast_hash": "7a35aaa0df20cf651d8a54f123bbb465",
+    "semantic_hash": "7a35aaa0df20cf651d8a54f123bbb465"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/__init__.py": {
+    "mtime": 1779347077.2383852,
+    "ast_hash": "a27c85797734833c8e7b208e77d1dab9",
+    "semantic_hash": "a27c85797734833c8e7b208e77d1dab9"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/sentiment_agent.py": {
+    "mtime": 1779347149.3489227,
+    "ast_hash": "18b691ea42ddca2689aa7dc1e0bb9dbd",
+    "semantic_hash": "18b691ea42ddca2689aa7dc1e0bb9dbd"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/research_factors_agent.py": {
+    "mtime": 1779347234.0783925,
+    "ast_hash": "307f26bba345cdfbcc2f9d5b4e85750e",
+    "semantic_hash": "307f26bba345cdfbcc2f9d5b4e85750e"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/balanced_thesis_agent.py": {
+    "mtime": 1779347262.0619273,
+    "ast_hash": "3998d7016f7974c247d40ba051c6204e",
+    "semantic_hash": "3998d7016f7974c247d40ba051c6204e"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/research_synthesizer_agent.py": {
+    "mtime": 1779479831.4743726,
+    "ast_hash": "5aec9cc6628b1514f1af4c66f9af4d68",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/price_action_agent.py": {
+    "mtime": 1779347112.9742508,
+    "ast_hash": "c1f70af67ee33d8405269627c38f2422",
+    "semantic_hash": "c1f70af67ee33d8405269627c38f2422"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/fundamentals_agent.py": {
+    "mtime": 1779347164.923105,
+    "ast_hash": "0a82e14c04062b52af7c9d549717a77d",
+    "semantic_hash": "0a82e14c04062b52af7c9d549717a77d"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/evidence_auditor_agent.py": {
+    "mtime": 1779395032.9821548,
+    "ast_hash": "0de57acfde38d26c898dea17eacfc4b5",
+    "semantic_hash": "0de57acfde38d26c898dea17eacfc4b5"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/valuation_agent.py": {
+    "mtime": 1779347205.9579048,
+    "ast_hash": "011ad183dec51bc6eb57c63e53f31f73",
+    "semantic_hash": "011ad183dec51bc6eb57c63e53f31f73"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/news_event_agent.py": {
+    "mtime": 1779347126.6557567,
+    "ast_hash": "e963ff85a32ab5622a63547e49ee5a06",
+    "semantic_hash": "e963ff85a32ab5622a63547e49ee5a06"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/insider_institutional_agent.py": {
+    "mtime": 1779347216.4694593,
+    "ast_hash": "a37785a42091202ab2d6d244e6119986",
+    "semantic_hash": "a37785a42091202ab2d6d244e6119986"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/agents/impl/risk_agent.py": {
+    "mtime": 1779347247.2895932,
+    "ast_hash": "72eefa62195bea98d36b02148536fa7e",
+    "semantic_hash": "72eefa62195bea98d36b02148536fa7e"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/audit/__init__.py": {
+    "mtime": 1779316146.6262007,
+    "ast_hash": "a50a136df9a7f4d2633a37ba0a9d9cf0",
+    "semantic_hash": "a50a136df9a7f4d2633a37ba0a9d9cf0"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/query/query_plan.py": {
+    "mtime": 1779317366.7897995,
+    "ast_hash": "03ac4987a852de64e8d80ded69818c63",
+    "semantic_hash": "03ac4987a852de64e8d80ded69818c63"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/query/query_router.py": {
+    "mtime": 1779479662.6938102,
+    "ast_hash": "f7d9c8890b45567871fe3b889eb8e9e8",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/core/query/__init__.py": {
+    "mtime": 1779316141.313649,
+    "ast_hash": "9bea81cb2be7fcc2554d62b87f878089",
+    "semantic_hash": "9bea81cb2be7fcc2554d62b87f878089"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/fmp.py": {
+    "mtime": 1779472556.2581055,
+    "ast_hash": "b6828c260e04d7137bb71006df4455ee",
+    "semantic_hash": "b6828c260e04d7137bb71006df4455ee"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/tavily.py": {
+    "mtime": 1779472576.615813,
+    "ast_hash": "457aad7523f8e53a564765fbda3565d9",
+    "semantic_hash": "457aad7523f8e53a564765fbda3565d9"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/earnings.py": {
+    "mtime": 1779317349.068898,
+    "ast_hash": "9d7dcab8ca259d3b3311befd4d8540cf",
+    "semantic_hash": "9d7dcab8ca259d3b3311befd4d8540cf"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/newsapi.py": {
+    "mtime": 1779386456.0491333,
+    "ast_hash": "b7f47d7b111f165103b78d01aaa26a10",
+    "semantic_hash": "b7f47d7b111f165103b78d01aaa26a10"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/sentiment.py": {
+    "mtime": 1779317353.9725082,
+    "ast_hash": "13e6ee7523b2e725683b7d2b0f39209c",
+    "semantic_hash": "13e6ee7523b2e725683b7d2b0f39209c"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/fundamentals.py": {
+    "mtime": 1779317336.9331803,
+    "ast_hash": "e6c386ea1daa173302c1ec859f1b50f2",
+    "semantic_hash": "e6c386ea1daa173302c1ec859f1b50f2"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/__init__.py": {
+    "mtime": 1779316149.825903,
+    "ast_hash": "cb8d60f2f6c8b7419f0cc0deaa0adf35",
+    "semantic_hash": "cb8d60f2f6c8b7419f0cc0deaa0adf35"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/eodhd.py": {
+    "mtime": 1779386447.6439924,
+    "ast_hash": "cdf5b075eb009cd22a21ae5a8eb79442",
+    "semantic_hash": "cdf5b075eb009cd22a21ae5a8eb79442"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/thenewsapi.py": {
+    "mtime": 1779386472.276259,
+    "ast_hash": "79d5c8898104690e03bbe2505c9396a9",
+    "semantic_hash": "79d5c8898104690e03bbe2505c9396a9"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/marketaux.py": {
+    "mtime": 1779475880.9190228,
+    "ast_hash": "19f1680bcaa3517a73bea3ba652c37f4",
+    "semantic_hash": "19f1680bcaa3517a73bea3ba652c37f4"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/market_data.py": {
+    "mtime": 1779317313.834322,
+    "ast_hash": "7d9758074f3a62a3fba7b5fff07041bb",
+    "semantic_hash": "7d9758074f3a62a3fba7b5fff07041bb"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/filings.py": {
+    "mtime": 1779472854.3523383,
+    "ast_hash": "dbf5594dac7e49e78db45699e3ab02f5",
+    "semantic_hash": "dbf5594dac7e49e78db45699e3ab02f5"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/router.py": {
+    "mtime": 1779482006.4063492,
+    "ast_hash": "52d6001f30cd60117bf9a6dd623cfd44",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/insider_institutional.py": {
+    "mtime": 1779317360.0317898,
+    "ast_hash": "ca875fa36bbf3917496538f2980a4d51",
+    "semantic_hash": "ca875fa36bbf3917496538f2980a4d51"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/newsdata.py": {
+    "mtime": 1779386463.706207,
+    "ast_hash": "a2498dfef282850075bf147ce784d001",
+    "semantic_hash": "a2498dfef282850075bf147ce784d001"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/base.py": {
+    "mtime": 1779317293.0339952,
+    "ast_hash": "92a7e9b54134877340c33c8635223b30",
+    "semantic_hash": "92a7e9b54134877340c33c8635223b30"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/news.py": {
+    "mtime": 1779317318.3219943,
+    "ast_hash": "103215651ae10a8024269511626a2caf",
+    "semantic_hash": "103215651ae10a8024269511626a2caf"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/macro.py": {
+    "mtime": 1779476674.4561152,
+    "ast_hash": "e75150763dbc7275437038e1d4156200",
+    "semantic_hash": "e75150763dbc7275437038e1d4156200"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/twelve_data.py": {
+    "mtime": 1779386432.7337985,
+    "ast_hash": "be7807f5e95787e03fde728ffae533f2",
+    "semantic_hash": "be7807f5e95787e03fde728ffae533f2"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/demo/provider.py": {
+    "mtime": 1779317273.905998,
+    "ast_hash": "4c9b7e9d65decbdc06c8c5a65bfd4884",
+    "semantic_hash": "4c9b7e9d65decbdc06c8c5a65bfd4884"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/demo/__init__.py": {
+    "mtime": 1779317195.728591,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/market/__init__.py": {
+    "mtime": 1779317196.2405837,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/providers/market/fallbacks.py": {
+    "mtime": 1779317285.146928,
+    "ast_hash": "a9304f684c707c754176806a38c48e8b",
+    "semantic_hash": "a9304f684c707c754176806a38c48e8b"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/utils/citations.py": {
+    "mtime": 1779317718.3420136,
+    "ast_hash": "db701b97c9eb4bfeca4cf5f1a99e6b3d",
+    "semantic_hash": "db701b97c9eb4bfeca4cf5f1a99e6b3d"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/utils/__init__.py": {
+    "mtime": 1779479354.063782,
+    "ast_hash": "80861db8cbb58664c6186112f0fb8902",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/utils/safety.py": {
+    "mtime": 1779316201.9814076,
+    "ast_hash": "9bdada60a88f718a9572d0b6f9740c4c",
+    "semantic_hash": "9bdada60a88f718a9572d0b6f9740c4c"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/utils/relevance.py": {
+    "mtime": 1779482073.3049202,
+    "ast_hash": "d1ce31774b1cc8453d325a6c414e0cd7",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/schemas/research.py": {
+    "mtime": 1779473031.7498956,
+    "ast_hash": "af8dcb174e9b5badc6534fa93f74d9db",
+    "semantic_hash": "af8dcb174e9b5badc6534fa93f74d9db"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/schemas/__init__.py": {
+    "mtime": 1779316151.324275,
+    "ast_hash": "fd0fe67a923bc61a25f03d7508fab803",
+    "semantic_hash": "fd0fe67a923bc61a25f03d7508fab803"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/schemas/agents.py": {
+    "mtime": 1779472931.8941061,
+    "ast_hash": "17356ffe550dcde5bb18308e769b618f",
+    "semantic_hash": "17356ffe550dcde5bb18308e769b618f"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/api/models.py": {
+    "mtime": 1779383187.7816467,
+    "ast_hash": "723691917e4e092ae2d7bdd7a1aabfae",
+    "semantic_hash": "723691917e4e092ae2d7bdd7a1aabfae"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/api/__init__.py": {
+    "mtime": 1779316138.394317,
+    "ast_hash": "5401e34208f0d92e888216aa86e83214",
+    "semantic_hash": "5401e34208f0d92e888216aa86e83214"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/api/routes/research.py": {
+    "mtime": 1779383209.4041584,
+    "ast_hash": "64f3148478c2610434e5e1b537fd0ae8",
+    "semantic_hash": "64f3148478c2610434e5e1b537fd0ae8"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/api/routes/market.py": {
+    "mtime": 1779383221.0467544,
+    "ast_hash": "72671117261ef57e36eb31747f00d7c3",
+    "semantic_hash": "72671117261ef57e36eb31747f00d7c3"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/api/routes/screener.py": {
+    "mtime": 1779383229.07682,
+    "ast_hash": "9e335f9118233d75c8fe8f6a1803d115",
+    "semantic_hash": "9e335f9118233d75c8fe8f6a1803d115"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/api/routes/__init__.py": {
+    "mtime": 1779383261.4293208,
+    "ast_hash": "2714f069e4ed67e24db2412247a2c3b9",
+    "semantic_hash": "2714f069e4ed67e24db2412247a2c3b9"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/api/routes/stock.py": {
+    "mtime": 1779383217.7296662,
+    "ast_hash": "745a5e5c8139ecb4f332e70752df6c0b",
+    "semantic_hash": "745a5e5c8139ecb4f332e70752df6c0b"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/api/routes/watchlist.py": {
+    "mtime": 1779383237.0555413,
+    "ast_hash": "54b46699412528afa765f6b3b2167d53",
+    "semantic_hash": "54b46699412528afa765f6b3b2167d53"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/api/routes/chat.py": {
+    "mtime": 1779383198.4986002,
+    "ast_hash": "d13ff50a91767256e491aa3c834dedb3",
+    "semantic_hash": "d13ff50a91767256e491aa3c834dedb3"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/api/routes/admin.py": {
+    "mtime": 1779386594.6213589,
+    "ast_hash": "d811b2c217b9675d5c7337e749c7baf5",
+    "semantic_hash": "d811b2c217b9675d5c7337e749c7baf5"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/api/routes/compare.py": {
+    "mtime": 1779383224.8891952,
+    "ast_hash": "9abf9e368bd2e70f2d945ede304fafb2",
+    "semantic_hash": "9abf9e368bd2e70f2d945ede304fafb2"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/services/research_service.py": {
+    "mtime": 1779383122.4382927,
+    "ast_hash": "8a6ff2fc0decafc5769b9a6280e9b4fa",
+    "semantic_hash": "8a6ff2fc0decafc5769b9a6280e9b4fa"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/services/stock_service.py": {
+    "mtime": 1779482040.5644207,
+    "ast_hash": "9865d8d3c52aaa103afebb137ac65533",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/services/chat_service.py": {
+    "mtime": 1779389883.3170955,
+    "ast_hash": "daf5e588073286093c6fa923eb5699d2",
+    "semantic_hash": "daf5e588073286093c6fa923eb5699d2"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/services/agent_evidence_service.py": {
+    "mtime": 1779472748.67786,
+    "ast_hash": "3efa783bd9fbf0e9d85e2405912e7e43",
+    "semantic_hash": "3efa783bd9fbf0e9d85e2405912e7e43"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/services/ticker_resolver_service.py": {
+    "mtime": 1779479585.2854586,
+    "ast_hash": "6b59330ca07541553f008d94e349bfc8",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/services/__init__.py": {
+    "mtime": 1779316139.8922367,
+    "ast_hash": "4f2cec223026cf4ed7d7c4ee6194a8e7",
+    "semantic_hash": "4f2cec223026cf4ed7d7c4ee6194a8e7"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/services/compare_service.py": {
+    "mtime": 1779480015.399715,
+    "ast_hash": "f25e2dfbe82c7f5e1cced3edc852e6a2",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/services/market_service.py": {
+    "mtime": 1779383148.3538475,
+    "ast_hash": "bbb3fe29a6ab69ff2c43355449daf4a2",
+    "semantic_hash": "bbb3fe29a6ab69ff2c43355449daf4a2"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/services/screener_service.py": {
+    "mtime": 1779384880.8128214,
+    "ast_hash": "3b06080a45ffa1dfd952e0d0d7c10be4",
+    "semantic_hash": "3b06080a45ffa1dfd952e0d0d7c10be4"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/services/chart_payloads.py": {
+    "mtime": 1779317386.0089152,
+    "ast_hash": "d29842deba15743fa0c145a71cdb68a5",
+    "semantic_hash": "d29842deba15743fa0c145a71cdb68a5"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/services/evidence_service.py": {
+    "mtime": 1779472674.779234,
+    "ast_hash": "a7e3700302d108fb063228d66b10e14e",
+    "semantic_hash": "a7e3700302d108fb063228d66b10e14e"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/services/deep_research_service.py": {
+    "mtime": 1779473040.9972315,
+    "ast_hash": "83cd7de468d927147566e8a220d62985",
+    "semantic_hash": "83cd7de468d927147566e8a220d62985"
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/services/fast_answer_service.py": {
+    "mtime": 1779479472.0384412,
+    "ast_hash": "6033127def029ad856278fa8f11f1a67",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/scripts/live_api_smoke_test.py": {
+    "mtime": 1779389350.9869168,
+    "ast_hash": "2cc172aa9e70f14d6d7dde28729dd740",
+    "semantic_hash": "2cc172aa9e70f14d6d7dde28729dd740"
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/postcss.config.mjs": {
+    "mtime": 1779481554.1486416,
+    "ast_hash": "239f3ebf717465dc636818a1a619398d",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/package.json": {
+    "mtime": 1779481554.148413,
+    "ast_hash": "4083763deec2cddd7a9d187c4ff0a1cc",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/tsconfig.json": {
+    "mtime": 1779481554.1494586,
+    "ast_hash": "02fc19ad21338c2ab820a70136310db4",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/eslint.config.mjs": {
+    "mtime": 1779481554.1467083,
+    "ast_hash": "01b9cd7e718e6eb2fdfca992bf93fb3f",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/next.config.ts": {
+    "mtime": 1779481554.1472394,
+    "ast_hash": "9b77af189a21a7a64e4bd7a426f64176",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/app/layout.tsx": {
+    "mtime": 1779481554.1429968,
+    "ast_hash": "0f47d90fd95786417d939578f83d8ae7",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/app/page.tsx": {
+    "mtime": 1779481554.1442974,
+    "ast_hash": "3ea75b7183080186a29ff248b0b4ef29",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/app/research/page.tsx": {
+    "mtime": 1779481554.1444335,
+    "ast_hash": "6d1c314d334075a3e6e39e143a42ce0d",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/app/screener/page.tsx": {
+    "mtime": 1779481554.1445756,
+    "ast_hash": "ab3e6dd1e293f3a41be493c7c01a9113",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/app/compare/page.tsx": {
+    "mtime": 1779481554.1418877,
+    "ast_hash": "54e4fd70347443d46b28e950fd39482c",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/app/stock/[ticker]/page.tsx": {
+    "mtime": 1779481554.1447875,
+    "ast_hash": "99b2323e241aae028e1e1bfce10b29db",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/research/DeepSearchRunner.tsx": {
+    "mtime": 1779481554.1463525,
+    "ast_hash": "406a885a3a8f19edf6ce52189b7876ae",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/research/AgentCard.tsx": {
+    "mtime": 1779481554.1460168,
+    "ast_hash": "9d8f1fe36c9f28c194390f8d19a2d03a",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/research/ResearchReport.tsx": {
+    "mtime": 1779481554.1464813,
+    "ast_hash": "5bd907c87904b40663d381c6a7b62d6c",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/research/DataQualityNotes.tsx": {
+    "mtime": 1779481554.1462216,
+    "ast_hash": "b346fb3180323beb73c36f91ed9a27c9",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/research/AgentProgressList.tsx": {
+    "mtime": 1779481554.146119,
+    "ast_hash": "01a7e601c28564276dedaeccc4d13c0d",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/chat/ChatComposer.tsx": {
+    "mtime": 1779481554.1452231,
+    "ast_hash": "565634cd8dc27ffa7945184cdb1865e1",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/chat/AnswerPanel.tsx": {
+    "mtime": 1779481554.145126,
+    "ast_hash": "6f621af672147aa12be6252e94196a88",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/chat/FollowUpQuestions.tsx": {
+    "mtime": 1779481554.1453185,
+    "ast_hash": "fe112da94b539a4f0d632d26a97242d6",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/chat/MovementDrivers.tsx": {
+    "mtime": 1779481554.1454177,
+    "ast_hash": "17d7ef65c6f23d8bd9eefbbe773bf850",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/charts/StockChart.tsx": {
+    "mtime": 1779481554.1449747,
+    "ast_hash": "aee44c64fa2172e8672f607ff21fc1b1",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/common/RiskList.tsx": {
+    "mtime": 1779481554.1456413,
+    "ast_hash": "03d1110713a407823ca5c0a3f02a7ffb",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/common/StatusBadge.tsx": {
+    "mtime": 1779481554.1458542,
+    "ast_hash": "b229f789a8a9073509a851e0c56347ca",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/common/CitationList.tsx": {
+    "mtime": 1779481554.1455433,
+    "ast_hash": "e734f6e4b21c735b72d44727d65dacc2",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/common/ScenarioCards.tsx": {
+    "mtime": 1779481554.1457508,
+    "ast_hash": "b9d4917c25e8c6b1447070b40e9b7415",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/components/watchlist/WatchlistPanel.tsx": {
+    "mtime": 1779481554.1466138,
+    "ast_hash": "ab9b42aa76db33a72b4037fdfd6e8db5",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/lib/utils.ts": {
+    "mtime": 1779481554.1471288,
+    "ast_hash": "196499889e776388bb57821e028cfe16",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/lib/api.ts": {
+    "mtime": 1779481554.146868,
+    "ast_hash": "6c3c251cd28d879b0670acd88bc53d68",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/lib/types.ts": {
+    "mtime": 1779481554.147,
+    "ast_hash": "a58ba7e83cb2a25c6507c067df7e2828",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/conftest.py": {
+    "mtime": 1779481554.1147294,
+    "ast_hash": "05f80f85161d5d867fb101df65a33f32",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/api.py": {
+    "mtime": 1779481554.1146166,
+    "ast_hash": "d5a2f5decec47920af13c9cfda692506",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_evidence_service_router.py": {
+    "mtime": 1779481554.1193514,
+    "ast_hash": "902aa6a6fa480277483402411b1a5fe9",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_deep_search_orchestration.py": {
+    "mtime": 1779481554.118108,
+    "ast_hash": "64591138739dc8dcd99ca712df2d4609",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_deep_research_service.py": {
+    "mtime": 1779481554.117634,
+    "ast_hash": "86a42d51b74de6ce3dd7fed7a3bcd4ed",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_deep_search_not_generic_llm.py": {
+    "mtime": 1779481554.1178658,
+    "ast_hash": "7b1d2a2d44694ba87c229a9e3308cf63",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_chart_payloads.py": {
+    "mtime": 1779481554.1157372,
+    "ast_hash": "1bdc121304ff6ca754548e4a3f07c589",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_watchlist_no_portfolio.py": {
+    "mtime": 1779481554.1231973,
+    "ast_hash": "631c3760168f7ec63e576810c7797e76",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_evidence_service.py": {
+    "mtime": 1779481554.1191432,
+    "ast_hash": "865e9365902fc336e971bf76b166c78a",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_safety.py": {
+    "mtime": 1779481554.1218834,
+    "ast_hash": "c9fe2f2cfb6cf47c9cb854814b406d80",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_admin_route.py": {
+    "mtime": 1779481554.1151779,
+    "ast_hash": "3e5fe0d37ac0ec3b688de05c96308ef0",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/__init__.py": {
+    "mtime": 1779481554.1149714,
+    "ast_hash": "8c0880fdf1111a4fd7f7267959846f09",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_env_safety.py": {
+    "mtime": 1779481554.1183515,
+    "ast_hash": "f1d62286e84709a42896a90baee41c37",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_fred_expanded.py": {
+    "mtime": 1779481554.1202555,
+    "ast_hash": "69c28b656774442abd73e08e699ad99c",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_llm_client.py": {
+    "mtime": 1779481554.1209545,
+    "ast_hash": "c267fd02e52d13ca660c8250d8741669",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_fmp_provider.py": {
+    "mtime": 1779481554.1200073,
+    "ast_hash": "9e321d7525a31d3307c3ee91e09e655e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_expert_agent_runtime.py": {
+    "mtime": 1779481554.1195443,
+    "ast_hash": "df97f599d65bf6ba0155cce20289609c",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_evidence_auditor.py": {
+    "mtime": 1779481554.1188054,
+    "ast_hash": "03ba3342c6ec896129c9c5ae2b44495a",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_fast_answer_service.py": {
+    "mtime": 1779481554.119753,
+    "ast_hash": "6ff8b3e5b8c48f18a39c848e9a714d1e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_ticker_resolver.py": {
+    "mtime": 1779481554.1228266,
+    "ast_hash": "af7bf64f53f07a4cb8653520f4076942",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_api_routes.py": {
+    "mtime": 1779481554.115596,
+    "ast_hash": "9e988584bb7de7f58056c71d88eea36f",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_citations.py": {
+    "mtime": 1779481554.1170022,
+    "ast_hash": "942a1783418fc770220e75c75cc11ab2",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_eodhd_provider.py": {
+    "mtime": 1779481554.1185513,
+    "ast_hash": "4f4142cb62f874f13409d34bcd5389c9",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_schemas.py": {
+    "mtime": 1779481554.1226575,
+    "ast_hash": "e9905b3df3bf01a430e78efb96b47a4e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_twelve_data_provider.py": {
+    "mtime": 1779481554.122961,
+    "ast_hash": "4aebb0760de0b1cf86e2b28d27ac016d",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_provider_router.py": {
+    "mtime": 1779481554.1212654,
+    "ast_hash": "1b2210d26d033e47de2e3f52f219ec3e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_provider_safety.py": {
+    "mtime": 1779481554.1216474,
+    "ast_hash": "b913665d26e513eaa4801cb2d5d445e7",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_agent_registry.py": {
+    "mtime": 1779481554.1153517,
+    "ast_hash": "f29913ab33738db9c4f92e515bf33b8a",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_chat_service_routing.py": {
+    "mtime": 1779481554.1159654,
+    "ast_hash": "0082475c54144b7cad9915dd5e533888",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_news_providers.py": {
+    "mtime": 1779481554.1211042,
+    "ast_hash": "cde6714dd984570e0eeb64bc00dc90d0",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tests/test_config_helpers.py": {
+    "mtime": 1779481554.117383,
+    "ast_hash": "ee6a80197ac092563d6a9e5a65bb750e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/__init__.py": {
+    "mtime": 1779481554.1234028,
+    "ast_hash": "4ddf7630b2595ff7bca2dc8bc66136e6",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/infra/config.py": {
+    "mtime": 1779481554.1320884,
+    "ast_hash": "c1dd6132fe42c268794eea57e4bbe7c4",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/infra/__init__.py": {
+    "mtime": 1779481554.13122,
+    "ast_hash": "b38645691e986b4c00e7892aea0897e8",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/infra/watchlist.py": {
+    "mtime": 1779481554.1327696,
+    "ast_hash": "e6311d94b7a292747e2dc18ecd6ea114",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/infra/http.py": {
+    "mtime": 1779481554.1322935,
+    "ast_hash": "c71d0333551afcf8e1c8b3728e1f3f71",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/infra/llm/__init__.py": {
+    "mtime": 1779481554.1323519,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/infra/llm/llm_client.py": {
+    "mtime": 1779481554.1325943,
+    "ast_hash": "bdf1ddb1150140d4a83c229b41484ccf",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/infra/cache/__init__.py": {
+    "mtime": 1779481554.131271,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/infra/cache/sqlite.py": {
+    "mtime": 1779481554.1318486,
+    "ast_hash": "43b8d7f806a011848c33ac1248c0bfad",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/__init__.py": {
+    "mtime": 1779481554.1261754,
+    "ast_hash": "46f69b3a5c83d0de8617bbc0f39cfe48",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/research/expert_agent_runtime.py": {
+    "mtime": 1779481554.1310978,
+    "ast_hash": "33e9d82150a0c81a250aee91df5787c4",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/research/__init__.py": {
+    "mtime": 1779481554.1307528,
+    "ast_hash": "1d52d22db26a2ecf722be0986849bb2b",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/registry.py": {
+    "mtime": 1779481554.1299505,
+    "ast_hash": "84de8b35249105e6b4395b96f8a03800",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/__init__.py": {
+    "mtime": 1779481554.1262972,
+    "ast_hash": "303a58a41f59b2c018805c6a5e25bafa",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/shared.py": {
+    "mtime": 1779481554.1300576,
+    "ast_hash": "7d9382d433a04f23a8532781c626f9ee",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/market_context_agent.py": {
+    "mtime": 1779481554.1280901,
+    "ast_hash": "a780a13ea323d45e24c85bc89edf6b4e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/earnings_agent.py": {
+    "mtime": 1779481554.1276207,
+    "ast_hash": "67e87aabc462dfc204424dce5835e322",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/sec_filings_agent.py": {
+    "mtime": 1779481554.129612,
+    "ast_hash": "7a35aaa0df20cf651d8a54f123bbb465",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/__init__.py": {
+    "mtime": 1779481554.1264892,
+    "ast_hash": "a27c85797734833c8e7b208e77d1dab9",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/sentiment_agent.py": {
+    "mtime": 1779481554.1297152,
+    "ast_hash": "18b691ea42ddca2689aa7dc1e0bb9dbd",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/research_factors_agent.py": {
+    "mtime": 1779481554.1291637,
+    "ast_hash": "307f26bba345cdfbcc2f9d5b4e85750e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/balanced_thesis_agent.py": {
+    "mtime": 1779481554.1266968,
+    "ast_hash": "3998d7016f7974c247d40ba051c6204e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/research_synthesizer_agent.py": {
+    "mtime": 1779481554.129275,
+    "ast_hash": "09c27f4da6168b719a639e36662c908e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/price_action_agent.py": {
+    "mtime": 1779481554.1290548,
+    "ast_hash": "c1f70af67ee33d8405269627c38f2422",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/fundamentals_agent.py": {
+    "mtime": 1779481554.127856,
+    "ast_hash": "0a82e14c04062b52af7c9d549717a77d",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/evidence_auditor_agent.py": {
+    "mtime": 1779481554.1277597,
+    "ast_hash": "2125e24bfe1806865f8101d7ef2127ec",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/valuation_agent.py": {
+    "mtime": 1779481554.1298203,
+    "ast_hash": "011ad183dec51bc6eb57c63e53f31f73",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/news_event_agent.py": {
+    "mtime": 1779481554.1282682,
+    "ast_hash": "e963ff85a32ab5622a63547e49ee5a06",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/insider_institutional_agent.py": {
+    "mtime": 1779481554.1279519,
+    "ast_hash": "a37785a42091202ab2d6d244e6119986",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/agents/impl/risk_agent.py": {
+    "mtime": 1779481554.129381,
+    "ast_hash": "72eefa62195bea98d36b02148536fa7e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/audit/__init__.py": {
+    "mtime": 1779481554.1301997,
+    "ast_hash": "a50a136df9a7f4d2633a37ba0a9d9cf0",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/query/query_plan.py": {
+    "mtime": 1779481554.1304233,
+    "ast_hash": "03ac4987a852de64e8d80ded69818c63",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/query/query_router.py": {
+    "mtime": 1779481554.1306124,
+    "ast_hash": "b11381abf8f490ec2888eaf92a00f1b5",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/core/query/__init__.py": {
+    "mtime": 1779481554.1303241,
+    "ast_hash": "9bea81cb2be7fcc2554d62b87f878089",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/fmp.py": {
+    "mtime": 1779481554.1351671,
+    "ast_hash": "bb42908614297f49a08c53cd539f59bf",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/tavily.py": {
+    "mtime": 1779481554.136583,
+    "ast_hash": "50dec8385a37b292ad4afeccec450837",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/earnings.py": {
+    "mtime": 1779481554.1339953,
+    "ast_hash": "9d7dcab8ca259d3b3311befd4d8540cf",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/newsapi.py": {
+    "mtime": 1779481554.136083,
+    "ast_hash": "b7f47d7b111f165103b78d01aaa26a10",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/sentiment.py": {
+    "mtime": 1779481554.1364732,
+    "ast_hash": "13e6ee7523b2e725683b7d2b0f39209c",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/fundamentals.py": {
+    "mtime": 1779481554.1352973,
+    "ast_hash": "e6c386ea1daa173302c1ec859f1b50f2",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/__init__.py": {
+    "mtime": 1779481554.132921,
+    "ast_hash": "cb8d60f2f6c8b7419f0cc0deaa0adf35",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/eodhd.py": {
+    "mtime": 1779481554.1342,
+    "ast_hash": "cdf5b075eb009cd22a21ae5a8eb79442",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/thenewsapi.py": {
+    "mtime": 1779481554.1366825,
+    "ast_hash": "79d5c8898104690e03bbe2505c9396a9",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/market_data.py": {
+    "mtime": 1779481554.1358762,
+    "ast_hash": "7d9758074f3a62a3fba7b5fff07041bb",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/filings.py": {
+    "mtime": 1779481554.1343088,
+    "ast_hash": "e401ec3d53a8b820cc0dd79df05c8b53",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/router.py": {
+    "mtime": 1779481554.1363661,
+    "ast_hash": "32cefd0a907ccd8ee54517e8052ec8ed",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/insider_institutional.py": {
+    "mtime": 1779481554.135403,
+    "ast_hash": "ca875fa36bbf3917496538f2980a4d51",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/newsdata.py": {
+    "mtime": 1779481554.1361918,
+    "ast_hash": "a2498dfef282850075bf147ce784d001",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/base.py": {
+    "mtime": 1779481554.1330767,
+    "ast_hash": "92a7e9b54134877340c33c8635223b30",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/news.py": {
+    "mtime": 1779481554.135977,
+    "ast_hash": "103215651ae10a8024269511626a2caf",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/macro.py": {
+    "mtime": 1779481554.1355646,
+    "ast_hash": "2ae95cbfda4ea1aee1bc254accd6a23b",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/twelve_data.py": {
+    "mtime": 1779481554.136782,
+    "ast_hash": "be7807f5e95787e03fde728ffae533f2",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/demo/provider.py": {
+    "mtime": 1779481554.1338768,
+    "ast_hash": "4c9b7e9d65decbdc06c8c5a65bfd4884",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/demo/__init__.py": {
+    "mtime": 1779481554.1331272,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/market/__init__.py": {
+    "mtime": 1779481554.1356232,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/providers/market/fallbacks.py": {
+    "mtime": 1779481554.1357434,
+    "ast_hash": "a9304f684c707c754176806a38c48e8b",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/utils/citations.py": {
+    "mtime": 1779482147.4917235,
+    "ast_hash": "42b91ebb7c42f87d003c48f2d839c28f",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/utils/__init__.py": {
+    "mtime": 1779481554.1400526,
+    "ast_hash": "709f0d9fffc9c306915650f1f3973502",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/utils/safety.py": {
+    "mtime": 1779481554.1402555,
+    "ast_hash": "9bdada60a88f718a9572d0b6f9740c4c",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/schemas/research.py": {
+    "mtime": 1779482097.5921707,
+    "ast_hash": "f40de494709b269161becb8e44a49690",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/schemas/__init__.py": {
+    "mtime": 1779481554.13691,
+    "ast_hash": "fd0fe67a923bc61a25f03d7508fab803",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/api/models.py": {
+    "mtime": 1779481554.1237926,
+    "ast_hash": "723691917e4e092ae2d7bdd7a1aabfae",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/api/__init__.py": {
+    "mtime": 1779481554.1235983,
+    "ast_hash": "5401e34208f0d92e888216aa86e83214",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/api/routes/research.py": {
+    "mtime": 1779481554.1247578,
+    "ast_hash": "64f3148478c2610434e5e1b537fd0ae8",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/api/routes/market.py": {
+    "mtime": 1779481554.12461,
+    "ast_hash": "72671117261ef57e36eb31747f00d7c3",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/api/routes/screener.py": {
+    "mtime": 1779481554.124962,
+    "ast_hash": "9e335f9118233d75c8fe8f6a1803d115",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/api/routes/__init__.py": {
+    "mtime": 1779481554.1239567,
+    "ast_hash": "2714f069e4ed67e24db2412247a2c3b9",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/api/routes/stock.py": {
+    "mtime": 1779481554.1259189,
+    "ast_hash": "745a5e5c8139ecb4f332e70752df6c0b",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/api/routes/watchlist.py": {
+    "mtime": 1779481554.1260486,
+    "ast_hash": "54b46699412528afa765f6b3b2167d53",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/api/routes/chat.py": {
+    "mtime": 1779481554.1243134,
+    "ast_hash": "d13ff50a91767256e491aa3c834dedb3",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/api/routes/admin.py": {
+    "mtime": 1779481554.124107,
+    "ast_hash": "d811b2c217b9675d5c7337e749c7baf5",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/api/routes/compare.py": {
+    "mtime": 1779481554.1244678,
+    "ast_hash": "9abf9e368bd2e70f2d945ede304fafb2",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/services/research_service.py": {
+    "mtime": 1779481554.139211,
+    "ast_hash": "8a6ff2fc0decafc5769b9a6280e9b4fa",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/services/stock_service.py": {
+    "mtime": 1779481554.1395628,
+    "ast_hash": "51733bd65fb48a6b207a7a6f949fbf2d",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/services/chat_service.py": {
+    "mtime": 1779482221.8586533,
+    "ast_hash": "c0219c0570a3b7ff8d3c6375d8c24dbb",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/services/ticker_resolver_service.py": {
+    "mtime": 1779482205.7473097,
+    "ast_hash": "51a63f3176d2d56fa7a3e0179918a284",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/services/__init__.py": {
+    "mtime": 1779481554.1371722,
+    "ast_hash": "4f2cec223026cf4ed7d7c4ee6194a8e7",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/services/compare_service.py": {
+    "mtime": 1779481554.1376784,
+    "ast_hash": "ec3188c111df100b430df0e3994e43d0",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/services/market_service.py": {
+    "mtime": 1779481554.1390707,
+    "ast_hash": "bbb3fe29a6ab69ff2c43355449daf4a2",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/services/screener_service.py": {
+    "mtime": 1779481554.1394212,
+    "ast_hash": "3b06080a45ffa1dfd952e0d0d7c10be4",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/services/chart_payloads.py": {
+    "mtime": 1779481554.1372733,
+    "ast_hash": "d29842deba15743fa0c145a71cdb68a5",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/services/evidence_service.py": {
+    "mtime": 1779482278.836731,
+    "ast_hash": "3599b053af5fbaa602688d8fc4111661",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/services/deep_research_service.py": {
+    "mtime": 1779481554.137841,
+    "ast_hash": "4690f23dbc70cd5a90318ad8da728dd7",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/tradingagents/services/fast_answer_service.py": {
+    "mtime": 1779482287.2994597,
+    "ast_hash": "f392c3c535daf26b44e69432b9efa7c3",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_formatting.py": {
+    "mtime": 1779480215.1776235,
+    "ast_hash": "5ef4f11825d02ba46fddccc05dfc1393",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tests/test_news_priority.py": {
+    "mtime": 1779482059.9513092,
+    "ast_hash": "6451a77deae3e1a461b7fecffbc6c69b",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/tradingagents/utils/formatting.py": {
+    "mtime": 1779479342.180815,
+    "ast_hash": "400d5e318b09d9d7e07facc5ae76d5e0",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/README.md": {
+    "mtime": 1779473273.8219018,
+    "ast_hash": "98590e505a77b21dfe05c87a8932b89e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/AGENTS.md": {
+    "mtime": 1779471988.4818406,
+    "ast_hash": "7fd5353f1263b5a1c3a3fcfe59b47e25",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/README.md": {
+    "mtime": 1779383894.866706,
+    "ast_hash": "f15aaa42d5d299d091b1171097ea56ad",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/AGENTS.md": {
+    "mtime": 1779383919.6526632,
+    "ast_hash": "9e09241799026ac05be315a2f0b50055",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/CLAUDE.md": {
+    "mtime": 1779383919.6527236,
+    "ast_hash": "5c27369b226fcf2be8a6cfe52224e767",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.agents/workflows/graphify.md": {
+    "mtime": 1779478117.930524,
+    "ast_hash": "afa1ffc01aa56ac681c7335686f44767",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.agents/rules/graphify.md": {
+    "mtime": 1779478117.9304047,
+    "ast_hash": "f1e53ecc9194573d3c28fc116c743a2e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/README.md": {
+    "mtime": 1779481554.1111848,
+    "ast_hash": "c2caf2db206bbd35541296fcfddbf670",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/README.md": {
+    "mtime": 1779481554.1416142,
+    "ast_hash": "f15aaa42d5d299d091b1171097ea56ad",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/AGENTS.md": {
+    "mtime": 1779481554.1413634,
+    "ast_hash": "9e09241799026ac05be315a2f0b50055",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/CLAUDE.md": {
+    "mtime": 1779481554.1414084,
+    "ast_hash": "5c27369b226fcf2be8a6cfe52224e767",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/backend/requirements.txt": {
+    "mtime": 1779481554.1148367,
+    "ast_hash": "b82d6ef0284dd4c20f5d3285311135fd",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/docs/ENVIRONMENT.md": {
+    "mtime": 1779481554.1408648,
+    "ast_hash": "b7438d9c75ba47de6de186086a908b2b",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/docs/ARCHITECTURE.md": {
+    "mtime": 1779481554.140732,
+    "ast_hash": "dbc940f173e0010d4e11e26ddf51147b",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/docs/AGENT_DEEP_SEARCH.md": {
+    "mtime": 1779481554.140514,
+    "ast_hash": "24e3f36ce2eb87ec6b0d15370e7563cf",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/docs/IMPERIA_PRODUCT_DIRECTION.md": {
+    "mtime": 1779481554.1409974,
+    "ast_hash": "651bfa562f6575131493d32a0c7bb8e1",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/docs/MIGRATION_NOTES.md": {
+    "mtime": 1779481554.1412177,
+    "ast_hash": "924c3fe2e1ff5a06fc04c1bea56bf811",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/backend/requirements.txt": {
+    "mtime": 1779389066.8336024,
+    "ast_hash": "7bf7d9816355fc3265f4822798928fc0",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/docs/ENVIRONMENT.md": {
+    "mtime": 1779482043.9353783,
+    "ast_hash": "1cf9dedb21262117d7c9844608df375b",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/docs/ARCHITECTURE.md": {
+    "mtime": 1779396365.2781312,
+    "ast_hash": "04e3cccb7e44c6a757d52164ccec0ad1",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/docs/AGENT_DEEP_SEARCH.md": {
+    "mtime": 1779395704.6967797,
+    "ast_hash": "ea1f90e515d9958c610f9027426c3b45",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/docs/REAL_API_TEST_REPORT.md": {
+    "mtime": 1779390388.5136032,
+    "ast_hash": "d7160d65ad03dc2673d0b266cda1d646",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/docs/IMPERIA_PRODUCT_DIRECTION.md": {
+    "mtime": 1779316408.5330846,
+    "ast_hash": "651bfa562f6575131493d32a0c7bb8e1",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/docs/MIGRATION_NOTES.md": {
+    "mtime": 1779396368.503534,
+    "ast_hash": "192d296332772fb62f17ee4e9905538c",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/public/file.svg": {
+    "mtime": 1779383894.866362,
+    "ast_hash": "d09f95206c3fa0bb9bd9fefabfd0ea71",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/public/vercel.svg": {
+    "mtime": 1779383894.8670835,
+    "ast_hash": "c0af2f507b369b085b35ef4bbe3bcf1e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/public/next.svg": {
+    "mtime": 1779383894.8671207,
+    "ast_hash": "8e061864f388b47f33a1c3780831193e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/public/globe.svg": {
+    "mtime": 1779383894.8672671,
+    "ast_hash": "2aaafa6a49b6563925fe440891e32717",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/frontend/public/window.svg": {
+    "mtime": 1779383894.8671875,
+    "ast_hash": "a2760511c65806022ad20adf74370ff3",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/public/file.svg": {
+    "mtime": 1779481554.1489165,
+    "ast_hash": "d09f95206c3fa0bb9bd9fefabfd0ea71",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/public/vercel.svg": {
+    "mtime": 1779481554.14924,
+    "ast_hash": "c0af2f507b369b085b35ef4bbe3bcf1e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/public/next.svg": {
+    "mtime": 1779481554.1491854,
+    "ast_hash": "8e061864f388b47f33a1c3780831193e",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/public/globe.svg": {
+    "mtime": 1779481554.1490984,
+    "ast_hash": "2aaafa6a49b6563925fe440891e32717",
+    "semantic_hash": ""
+  },
+  "/Users/imperia/IMPERIA-clean/.claude/worktrees/elastic-blackwell-38eb29/frontend/public/window.svg": {
+    "mtime": 1779481554.1492987,
+    "ast_hash": "a2760511c65806022ad20adf74370ff3",
+    "semantic_hash": ""
+  }
+}

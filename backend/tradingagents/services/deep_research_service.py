@@ -28,6 +28,7 @@ from tradingagents.schemas.research import (
     Citation,
     DataQuality,
     DeepResearchResponse,
+    FallbackResponse,
     EvidenceBundle,
     MovementDriver,
     Scenario,
@@ -56,7 +57,7 @@ class DeepResearchService:
         time_window: str = "1mo",
         research_id: str | None = None,
         emit_event: Any | None = None,
-    ) -> DeepResearchResponse:
+    ) -> DeepResearchResponse | FallbackResponse:
         """Run the full Deep Search pipeline.
 
         Always calls ExpertAgentRuntime. Never returns a generic LLM response.
@@ -71,35 +72,96 @@ class DeepResearchService:
             emit_event: Optional callback(event_name, payload) for streaming progress.
 
         Returns:
-            DeepResearchResponse -- always includes agent_outputs, agent_trace,
+            DeepResearchResponse or FallbackResponse -- always includes agent_outputs, agent_trace,
             audit_result, and not_investment_advice=True.
         """
         rid = research_id or str(uuid.uuid4())
-        plan = QueryPlan(
-            mode="deep",
-            intent=intent,
-            ticker=ticker,
-            company_name=company_name,
-            question=question,
-            time_window=time_window,
-        )
+        try:
+            plan = QueryPlan(
+                mode="deep",
+                intent=intent,
+                ticker=ticker,
+                company_name=company_name,
+                question=question,
+                time_window=time_window,
+            )
 
-        # Step 1: Build comprehensive evidence bundle
-        bundle: EvidenceBundle = self._evidence_svc.build_deep_evidence(plan)
+            # Step 1: Build comprehensive evidence bundle
+            bundle: EvidenceBundle = self._evidence_svc.build_deep_evidence(plan)
 
-        # Step 2: Run all 14 specialized agents via ExpertAgentRuntime
-        # This is the Deep Search invariant -- never bypass this call.
-        raw = self._runtime.run(
-            question=question,
-            ticker=ticker,
-            company_name=company_name,
-            intent=intent,
-            evidence_bundle=bundle,
-            emit_event=emit_event,
-        )
+            has_quote = any(item.source_type == "market" for item in bundle.evidence)
+            has_news = any(item.source_type == "news" for item in bundle.evidence)
+            has_fundamentals = any(item.source_type == "fundamentals" for item in bundle.evidence)
 
-        # Step 3: Convert raw runtime output to typed DeepResearchResponse
-        return self._build_response(rid, plan, bundle, raw)
+            # Determine failed categories
+            failed_categories = []
+            source_types = {item.source_type for item in bundle.evidence}
+            if "market" not in source_types:
+                failed_categories.append("quote")
+            if "profile" not in source_types:
+                failed_categories.append("profile")
+            if "news" not in source_types:
+                failed_categories.append("news")
+            if "macro" not in source_types:
+                failed_categories.append("macro")
+            if "fundamentals" not in source_types:
+                failed_categories.append("fundamentals")
+            if "sec_filing" not in source_types:
+                failed_categories.append("filings")
+            if "sentiment" not in source_types:
+                failed_categories.append("sentiment")
+            if "insider" not in source_types:
+                failed_categories.append("insider")
+
+            if len(bundle.evidence) == 0 or (not has_quote and not has_news and not has_fundamentals):
+                logger.warning(
+                    "Deep research evidence insufficient: evidence_len=%d, has_quote=%s, has_news=%s, has_fundamentals=%s. Triggering fallback.",
+                    len(bundle.evidence), has_quote, has_news, has_fundamentals
+                )
+                from tradingagents.services.fallback_service import FallbackService
+
+                available_context = {}
+                for item in bundle.evidence:
+                    if item.source_type == "profile":
+                        available_context["profile"] = item.data
+                    elif item.source_type == "market":
+                        available_context["quote"] = item.data
+                    elif item.source_type == "fundamentals":
+                        available_context["fundamentals"] = item.data
+
+                return FallbackService().generate_fallback(
+                    question=question,
+                    ticker=ticker,
+                    company_name=company_name,
+                    intent=intent,
+                    failed_categories=failed_categories,
+                    available_context=available_context,
+                )
+
+            # Step 2: Run all 14 specialized agents via ExpertAgentRuntime
+            # This is the Deep Search invariant -- never bypass this call.
+            raw = self._runtime.run(
+                question=question,
+                ticker=ticker,
+                company_name=company_name,
+                intent=intent,
+                evidence_bundle=bundle,
+                emit_event=emit_event,
+            )
+
+            # Step 3: Convert raw runtime output to typed DeepResearchResponse
+            return self._build_response(rid, plan, bundle, raw)
+
+        except Exception as exc:
+            logger.error("Unexpected error in DeepResearchService.run: %s. Falling back.", exc, exc_info=True)
+            from tradingagents.services.fallback_service import FallbackService
+            return FallbackService().generate_fallback(
+                question=question,
+                ticker=ticker,
+                company_name=company_name,
+                intent=intent,
+                failed_categories=["quote", "profile", "news", "fundamentals", "filings"],
+            )
 
     # ------------------------------------------------------------------
     # Private: response assembly

@@ -152,6 +152,28 @@ class FastAnswerResponse(BaseModel):
     not_investment_advice: Literal[True] = True
 
 
+class FallbackResponse(BaseModel):
+    """Structured response when provider retrieval fails and LLM fallback is triggered."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    mode: Literal["fallback"] = "fallback"
+    ticker: str | None = None
+    company_name: str = ""
+    question: str = ""
+    answer: str = ""
+    key_takeaways: list[str] = Field(default_factory=list)
+    what_to_verify: list[str] = Field(default_factory=list)
+    data_gaps: list[str] = Field(default_factory=list)
+    risks: list[str] = Field(default_factory=list)
+    follow_up_questions: list[str] = Field(default_factory=list)
+    warnings: list[str] = Field(default_factory=list)
+    citations: list[Citation] = Field(default_factory=list)
+    data_quality: DataQuality = Field(default_factory=DataQuality)
+    not_investment_advice: Literal[True] = True
+
+
+
 class AgentTraceEvent(BaseModel):
     """A single event in the Deep Search agent execution trace."""
 

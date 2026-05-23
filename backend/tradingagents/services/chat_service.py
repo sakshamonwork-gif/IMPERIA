@@ -20,7 +20,7 @@ import logging
 from typing import Any, Union
 
 from tradingagents.core.query.query_router import QueryRouter
-from tradingagents.schemas.research import DeepResearchResponse, FastAnswerResponse
+from tradingagents.schemas.research import DeepResearchResponse, FastAnswerResponse, FallbackResponse
 from tradingagents.services.deep_research_service import DeepResearchService
 from tradingagents.services.fast_answer_service import FastAnswerService
 from tradingagents.services.ticker_resolver_service import resolve_ticker
@@ -47,7 +47,7 @@ class ChatService:
         mode: str = "fast",
         time_window: str = "1mo",
         emit_event: Any | None = None,
-    ) -> Union[FastAnswerResponse, DeepResearchResponse]:
+    ) -> Union[FastAnswerResponse, DeepResearchResponse, FallbackResponse]:
         """Process a research question and return a structured response.
 
         Args:
@@ -58,7 +58,7 @@ class ChatService:
             emit_event: Optional streaming callback.
 
         Returns:
-            FastAnswerResponse for fast mode; DeepResearchResponse for deep mode.
+            FastAnswerResponse for fast mode; DeepResearchResponse for deep mode; FallbackResponse for fallback.
         """
         # Resolve ticker from question text if not provided
         resolved = resolve_ticker(ticker) if ticker else None

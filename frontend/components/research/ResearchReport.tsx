@@ -12,16 +12,28 @@ interface ResearchReportProps {
   report: DeepResearchResponse;
 }
 
+/** Clean inline citation ID references from text content */
+function cleanCitationIds(text: string | undefined | null): string {
+  if (!text) return "";
+  return text.replace(/\[?c_[a-f0-9]{6,}\]?/g, "").trim();
+}
+
 export default function ResearchReport({ report }: ResearchReportProps) {
   const agentEntries = sortedAgentEntries(report.agent_outputs ?? {});
   const auditOutput = report.agent_outputs?.["evidence_auditor"];
   const contextSections = [
-    ["Price Action", report.price_action],
-    ["Fundamentals Context", report.fundamentals_context],
-    ["Macro/Sector Context", report.macro_context],
-    ["Earnings Context", report.earnings_context],
-    ["Filings Context", report.filings_context],
+    ["Price Action", cleanCitationIds(report.price_action)],
+    ["Fundamentals Context", cleanCitationIds(report.fundamentals_context)],
+    ["Macro/Sector Context", cleanCitationIds(report.macro_context)],
+    ["Earnings Context", cleanCitationIds(report.earnings_context)],
+    ["Filings Context", cleanCitationIds(report.filings_context)],
   ].filter(([, value]) => typeof value === "string" && value.trim().length > 0);
+
+  // Clean direct answer and what_happened
+  const directAnswer = cleanCitationIds(
+    report.direct_answer || report.answer || report.executive_summary
+  );
+  const whatHappened = cleanCitationIds(report.what_happened);
 
   return (
     <div className="space-y-8">
@@ -37,15 +49,15 @@ export default function ResearchReport({ report }: ResearchReportProps) {
         <div className="space-y-2">
           <h3 className="text-sm font-semibold text-zinc-200">Direct Answer</h3>
           <p className="text-zinc-100 text-base leading-relaxed whitespace-pre-wrap">
-            {report.direct_answer || report.answer || report.executive_summary}
+            {directAnswer}
           </p>
         </div>
 
-        {report.what_happened && (
+        {whatHappened && (
           <div className="border-t border-zinc-800 pt-4">
             <h3 className="text-sm font-semibold text-zinc-200 mb-2">What Happened</h3>
             <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap">
-              {report.what_happened}
+              {whatHappened}
             </p>
           </div>
         )}
@@ -56,7 +68,7 @@ export default function ResearchReport({ report }: ResearchReportProps) {
             <ul className="space-y-1.5">
               {report.key_drivers.slice(0, 5).map((driver, i) => (
                 <li key={i} className="text-sm text-zinc-300">
-                  {driver.summary || driver.driver}
+                  {cleanCitationIds(driver.summary || driver.driver)}
                 </li>
               ))}
             </ul>
@@ -95,7 +107,7 @@ export default function ResearchReport({ report }: ResearchReportProps) {
             {report.what_to_watch_next.map((w, i) => (
               <li key={i} className="flex items-start gap-2 text-sm text-zinc-300">
                 <span className="text-indigo-400 shrink-0 mt-0.5">&#8594;</span>
-                {w}
+                {cleanCitationIds(w)}
               </li>
             ))}
           </ul>
@@ -119,7 +131,7 @@ export default function ResearchReport({ report }: ResearchReportProps) {
               {auditOutput.status}
             </span>
           </div>
-          <p className="text-xs text-zinc-400">{auditOutput.summary}</p>
+          <p className="text-xs text-zinc-400">{cleanCitationIds(auditOutput.summary)}</p>
         </div>
       )}
 

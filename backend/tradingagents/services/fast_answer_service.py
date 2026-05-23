@@ -5,7 +5,7 @@ Fast Answer flow:
     -> ticker resolver
     -> query router
     -> fast evidence bundle    (EvidenceService.build_fast_evidence)
-    -> lightweight synthesis   (deterministic, no agent runtime)
+    -> intent-specific synthesis (deterministic, no agent runtime)
     -> FastAnswerResponse
 
 FastAnswerService must NEVER call ExpertAgentRuntime.
@@ -23,11 +23,20 @@ from tradingagents.schemas.research import (
     Citation,
     DataQuality,
     FastAnswerResponse,
+    FallbackResponse,
     MovementDriver,
     Scenario,
 )
 from tradingagents.services.evidence_service import EvidenceService
 from tradingagents.services.ticker_resolver_service import resolve_ticker
+from tradingagents.utils.formatting import (
+    clean_summary,
+    direction_enum,
+    direction_word,
+    fmt_pct,
+    fmt_price,
+    magnitude_enum,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -49,6 +58,11 @@ _FOLLOW_UPS: dict[str, list[str]] = {
         "How did the company perform last quarter?",
         "What should investors watch before earnings?",
         "What are the biggest earnings risks?",
+    ],
+    "pre_earnings": [
+        "What are the key metrics to watch for?",
+        "How has the stock performed around past earnings?",
+        "What are the consensus estimates?",
     ],
     "company_overview": [
         "What are the main growth drivers?",
@@ -76,6 +90,36 @@ _FOLLOW_UPS: dict[str, list[str]] = {
         "What is the earnings growth trajectory?",
         "What are the balance sheet risks?",
     ],
+    "macro_summary": [
+        "How do current macro conditions affect equities?",
+        "Which sectors are most sensitive to rate changes?",
+        "What are the key macro risks right now?",
+    ],
+    "macro_impact": [
+        "How does this macro trend affect the specific sector?",
+        "What are the transmission vectors for this company?",
+        "Which defensive positions might offset macro headwinds?",
+    ],
+    "geopolitical_impact": [
+        "Which sectors face the most geopolitical exposure?",
+        "What supply chain risks are most acute?",
+        "How have similar geopolitical events affected this stock historically?",
+    ],
+    "filings": [
+        "What are the most recent material filings?",
+        "Are there any risk factor updates in the latest 10-K?",
+        "What do recent 8-K filings disclose?",
+    ],
+    "comparison": [
+        "Which company has stronger fundamentals?",
+        "How do valuations compare?",
+        "What are the relative growth trajectories?",
+    ],
+    "valuation": [
+        "How does the valuation compare to sector peers?",
+        "Is the current multiple justified by growth?",
+        "What are the key valuation risks?",
+    ],
     "general": [
         "What are the top risks for this ticker?",
         "What do recent earnings suggest?",
@@ -84,66 +128,12 @@ _FOLLOW_UPS: dict[str, list[str]] = {
 }
 
 
-# ── Formatting helpers ────────────────────────────────────────────────
+# ── Intent-specific synthesizer dispatch ──────────────────────────
 
-def _fmt_price(value: float | int | None) -> str:
-    """Format price as $219.51."""
-    if value is None:
-        return "--"
-    return f"${value:,.2f}"
-
-
-def _fmt_pct(value: float | int | None) -> str:
-    """Format percent as +0.52% or -0.52%."""
-    if value is None:
-        return "--"
-    sign = "+" if value >= 0 else ""
-    return f"{sign}{value:.2f}%"
-
-
-def _direction_word(change_pct: float | None) -> str:
-    """Return 'up', 'down', or 'flat'."""
-    if change_pct is None:
-        return "flat"
-    if change_pct > 0.01:
-        return "up"
-    if change_pct < -0.01:
-        return "down"
-    return "flat"
-
-
-def _direction_enum(change_pct: float | None) -> str:
-    """Return bullish/bearish/neutral for the frontend."""
-    if change_pct is None:
-        return "neutral"
-    if change_pct > 0.01:
-        return "bullish"
-    if change_pct < -0.01:
-        return "bearish"
-    return "neutral"
-
-
-def _magnitude_enum(change_pct: float | None) -> str:
-    """Return large/moderate/small based on |change_pct|."""
-    if change_pct is None:
-        return "small"
-    abs_pct = abs(change_pct)
-    if abs_pct >= 3.0:
-        return "large"
-    if abs_pct >= 1.0:
-        return "moderate"
-    return "small"
-
-
-def _clean_summary(text: str | None, max_len: int = 150) -> str:
-    """Clean and truncate a provider text snippet for display."""
-    if not text:
-        return ""
-    # Remove leading/trailing whitespace, collapse internal whitespace
-    cleaned = " ".join(text.split())
-    if len(cleaned) > max_len:
-        return cleaned[:max_len - 3].rstrip() + "..."
-    return cleaned
+_PRICE_INTENTS = {"price_movement", "why_moving", "price_action"}
+_MACRO_INTENTS = {"macro_impact", "macro_summary", "geopolitical_impact"}
+_FILINGS_INTENTS = {"filings"}
+_COMPARISON_INTENTS = {"comparison", "compare_quick"}
 
 
 class FastAnswerService:
@@ -159,7 +149,7 @@ class FastAnswerService:
         company_name: str = "",
         intent: str = "general",
         time_window: str = "1mo",
-    ) -> FastAnswerResponse:
+    ) -> FastAnswerResponse | FallbackResponse:
         """Build a FastAnswerResponse from evidence only.
 
         Args:
@@ -170,123 +160,442 @@ class FastAnswerService:
             time_window: Time window string (e.g. "1d", "1mo").
 
         Returns:
-            FastAnswerResponse -- always includes not_investment_advice=True.
+            FastAnswerResponse or FallbackResponse -- always includes not_investment_advice=True.
         """
-        plan = QueryPlan(
-            mode="fast",
-            intent=intent,
-            ticker=ticker,
-            company_name=company_name,
-            question=question,
-            time_window=time_window,
-        )
-        bundle = self._evidence_svc.build_fast_evidence(plan)
-        return self._synthesize(plan, bundle)
+        try:
+            plan = QueryPlan(
+                mode="fast",
+                intent=intent,
+                ticker=ticker,
+                company_name=company_name,
+                question=question,
+                time_window=time_window,
+            )
+            bundle = self._evidence_svc.build_fast_evidence(plan)
+
+            # Determine failed categories
+            failed_categories = []
+            has_quote = any(item.source_type == "market" for item in bundle.evidence)
+            has_profile = any(item.source_type == "profile" for item in bundle.evidence)
+            has_news = any(item.source_type == "news" for item in bundle.evidence)
+
+            if not has_quote:
+                failed_categories.append("quote")
+            if not has_profile:
+                failed_categories.append("profile")
+            if not has_news:
+                failed_categories.append("news")
+
+            if len(bundle.evidence) == 0 or (not has_quote and not has_news):
+                logger.warning(
+                    "Fast answer evidence insufficient: evidence_len=%d, has_quote=%s, has_news=%s. Triggering fallback.",
+                    len(bundle.evidence), has_quote, has_news
+                )
+                from tradingagents.services.fallback_service import FallbackService
+
+                available_context = {}
+                for item in bundle.evidence:
+                    if item.source_type == "profile":
+                        available_context["profile"] = item.data
+                    elif item.source_type == "market":
+                        available_context["quote"] = item.data
+
+                return FallbackService().generate_fallback(
+                    question=question,
+                    ticker=ticker,
+                    company_name=company_name,
+                    intent=intent,
+                    failed_categories=failed_categories,
+                    available_context=available_context,
+                )
+
+            return self._synthesize(plan, bundle)
+
+        except Exception as exc:
+            logger.error("Unexpected error in FastAnswerService.run: %s. Falling back.", exc, exc_info=True)
+            from tradingagents.services.fallback_service import FallbackService
+            return FallbackService().generate_fallback(
+                question=question,
+                ticker=ticker,
+                company_name=company_name,
+                intent=intent,
+                failed_categories=["quote", "profile", "news"],
+            )
 
     def _synthesize(self, plan: QueryPlan, bundle: Any) -> FastAnswerResponse:
-        """Convert an EvidenceBundle into a FastAnswerResponse."""
-        from tradingagents.services.chart_payloads import price_history_to_chart_payload, empty_chart_payload
+        """Route to intent-specific blueprint or fall back to default."""
+        if plan.intent in _PRICE_INTENTS:
+            return self._synthesize_price_movement(plan, bundle)
+        if plan.intent in _MACRO_INTENTS:
+            return self._synthesize_macro(plan, bundle)
+        if plan.intent in _FILINGS_INTENTS:
+            return self._synthesize_filings(plan, bundle)
+        if plan.intent in _COMPARISON_INTENTS:
+            return self._synthesize_comparison(plan, bundle)
+        return self._synthesize_default(plan, bundle)
 
-        ticker = bundle.ticker
-        evidence = bundle.evidence
-        citations = list(bundle.citations)
-        warnings = list(bundle.warnings)
+    # ── Price Movement blueprint ──────────────────────────────────
 
-        # Separate evidence items by type
-        by_type: dict[str, list[Any]] = {}
-        for item in evidence:
-            by_type.setdefault(item.source_type, []).append(item)
+    def _synthesize_price_movement(self, plan: QueryPlan, bundle: Any) -> FastAnswerResponse:
+        """Price Movement: Direct Answer | Price Action | True News Catalysts | Market Context | Core Risks | Sources."""
+        ticker, evidence, citations, warnings = self._unpack_bundle(bundle)
+        by_type = self._group_evidence(evidence)
+        quote_data, profile_data, news_items = self._extract_core(by_type)
 
-        quote_items = by_type.get("market", [])
-        profile_items = by_type.get("profile", [])
-        news_items = by_type.get("news", [])
-
-        # --- Extract quote data ---
-        quote_data = quote_items[0].data if quote_items else {}
-        profile_data = profile_items[0].data if profile_items else {}
         price = quote_data.get("price")
         change_pct = quote_data.get("change_pct")
         company = profile_data.get("name") or company_name_from_plan(plan)
-        direction = _direction_word(change_pct)
+        direction = direction_word(change_pct)
 
-        # --- Build answer with proper formatting ---
-        if price is not None and change_pct is not None:
-            answer = (
-                f"{company or ticker} ({ticker}) is trading at "
-                f"{_fmt_price(price)}, {direction} {_fmt_pct(change_pct)} today. "
-            )
-        elif price is not None:
-            answer = f"{company or ticker} ({ticker}) is trading at {_fmt_price(price)}. "
+        # --- Direct Answer ---
+        answer = self._build_price_answer(company, ticker, price, change_pct, direction)
+
+        # --- True News Catalysts (only items that are genuine news) ---
+        catalyst_items = self._filter_catalysts(news_items, ticker, company)
+        if catalyst_items:
+            top_title = clean_summary(catalyst_items[0].title, max_len=120)
+            if top_title:
+                answer += f" Latest headline: {top_title}."
         else:
-            answer = f"Evidence collected for {ticker}. "
-
-        # Add top news headline to answer (cleaned, not raw)
-        if news_items:
-            top_news_title = _clean_summary(news_items[0].title, max_len=120)
-            if top_news_title:
-                answer += f"Latest headline: {top_news_title}."
+            answer += (
+                " The available sources do not show a clear company-specific news catalyst."
+                " The move may reflect normal volatility or macro sector rotation."
+            )
 
         answer += " This is research information only — not investment advice."
 
-        # --- Key takeaways (synthesized, not raw snippets) ---
-        key_takeaways: list[str] = []
-        # Price takeaway
-        if price is not None and change_pct is not None:
-            magnitude = _magnitude_enum(change_pct)
-            if magnitude == "large":
-                key_takeaways.append(
-                    f"{ticker} is seeing a significant {direction} move of {_fmt_pct(change_pct)} today."
-                )
-            elif magnitude == "moderate":
-                key_takeaways.append(
-                    f"{ticker} is {direction} {_fmt_pct(change_pct)} today, a moderate move."
-                )
-            else:
-                key_takeaways.append(
-                    f"{ticker} is relatively flat today ({_fmt_pct(change_pct)})."
-                )
+        # --- Key takeaways ---
+        key_takeaways = self._build_price_takeaways(ticker, price, change_pct, catalyst_items, profile_data)
 
-        # News takeaways (clean titles, not raw snippets)
+        # --- Movement drivers ---
+        movement_drivers = self._build_movement_drivers(ticker, price, change_pct, quote_data, citations, catalyst_items)
+
+        # --- Evidence-gated scenarios (Task 8) ---
+        scenarios = self._build_evidence_gated_scenarios(ticker, price, change_pct, catalyst_items, citations, warnings, key_takeaways)
+
+        return self._assemble_response(
+            plan, bundle, ticker, company, answer, key_takeaways,
+            movement_drivers, scenarios, citations, warnings, evidence,
+        )
+
+    # ── Macro / Geopolitical blueprint ────────────────────────────
+
+    def _synthesize_macro(self, plan: QueryPlan, bundle: Any) -> FastAnswerResponse:
+        """Macro & Geopolitical Impact: Direct Macro Analysis | Transmission Vectors | Sources."""
+        ticker, evidence, citations, warnings = self._unpack_bundle(bundle)
+        by_type = self._group_evidence(evidence)
+        quote_data, profile_data, news_items = self._extract_core(by_type)
+        macro_items = by_type.get("macro", [])
+
+        company = profile_data.get("name") or company_name_from_plan(plan)
+        price = quote_data.get("price")
+        change_pct = quote_data.get("change_pct")
+        sector = profile_data.get("sector", "")
+
+        # --- Direct Macro Analysis ---
+        answer = f"Macro context for {company or ticker} ({ticker}). "
+        if macro_items:
+            macro_data = macro_items[0].data if macro_items else {}
+            if macro_data.get("fed_rate") is not None:
+                answer += f"Fed funds rate: {macro_data['fed_rate']}%. "
+            if macro_data.get("cpi_yoy") is not None:
+                answer += f"CPI YoY: {fmt_pct(macro_data['cpi_yoy'], signed=False)}. "
+            if macro_data.get("gdp_growth") is not None:
+                answer += f"GDP growth: {fmt_pct(macro_data['gdp_growth'], signed=False)}. "
+        else:
+            answer += "Macro data sources are limited in this evidence set. "
+
+        answer += "This is research information only — not investment advice."
+
+        # --- Transmission vectors ---
+        key_takeaways: list[str] = []
+        if sector:
+            key_takeaways.append(f"Sector: {sector}. Consider sector-specific macro transmission.")
+        key_takeaways.append("Transmission vectors to evaluate: input costs, freight, currency exposure, demand pressures.")
+        if profile_data.get("industry"):
+            key_takeaways.append(f"Industry: {profile_data['industry']}.")
+        if price is not None and change_pct is not None:
+            key_takeaways.append(f"{ticker} is trading at {fmt_price(price)}, {direction_word(change_pct)} {fmt_pct(change_pct)} today.")
+
+        # --- Defensive / staples risk vector ---
+        key_takeaways.append(
+            "Defensive/staples exposure: evaluate whether macro headwinds differentially "
+            "affect growth vs. value, cyclical vs. defensive positions."
+        )
+
+        movement_drivers: list[MovementDriver] = []
+        scenarios: list[Scenario] = []
+
+        return self._assemble_response(
+            plan, bundle, ticker, company, answer, key_takeaways,
+            movement_drivers, scenarios, citations, warnings, evidence,
+        )
+
+    # ── Filings blueprint ─────────────────────────────────────────
+
+    def _synthesize_filings(self, plan: QueryPlan, bundle: Any) -> FastAnswerResponse:
+        """Filings: Recent Filings Inventory | High-Level Disclosures | Parsing Caveat | Sources."""
+        ticker, evidence, citations, warnings = self._unpack_bundle(bundle)
+        by_type = self._group_evidence(evidence)
+        quote_data, profile_data, news_items = self._extract_core(by_type)
+        filing_items = by_type.get("sec_filing", [])
+
+        company = profile_data.get("name") or company_name_from_plan(plan)
+
+        # --- Recent Filings Inventory ---
+        answer = f"SEC filings for {company or ticker} ({ticker}). "
+        if filing_items:
+            answer += f"Found {len(filing_items)} recent filing(s). "
+            for fi in filing_items[:3]:
+                form = fi.data.get("form_type", fi.source_type)
+                desc = clean_summary(fi.title or fi.data.get("description", ""), max_len=80)
+                filed = fi.data.get("filed_at", "")
+                answer += f"{form}: {desc}"
+                if filed:
+                    answer += f" (filed {filed})"
+                answer += ". "
+        else:
+            answer += "No recent filings were found in the evidence bundle. "
+
+        answer += "This is research information only — not investment advice."
+
+        # --- Key takeaways ---
+        key_takeaways: list[str] = []
+        if filing_items:
+            key_takeaways.append(f"{len(filing_items)} filing(s) identified in the evidence set.")
+            for fi in filing_items[:3]:
+                form = fi.data.get("form_type", fi.source_type)
+                desc = clean_summary(fi.title or fi.data.get("description", ""), max_len=100)
+                key_takeaways.append(f"{form}: {desc}")
+        else:
+            key_takeaways.append("No recent filings found. Check SEC EDGAR directly for the latest.")
+
+        key_takeaways.append(
+            "Caveat: IMPERIA summarizes filing metadata. Full text parsing "
+            "of 10-K/10-Q documents requires direct SEC EDGAR access."
+        )
+
+        movement_drivers: list[MovementDriver] = []
+        scenarios: list[Scenario] = []
+
+        return self._assemble_response(
+            plan, bundle, ticker, company, answer, key_takeaways,
+            movement_drivers, scenarios, citations, warnings, evidence,
+        )
+
+    # ── Comparison blueprint ──────────────────────────────────────
+
+    def _synthesize_comparison(self, plan: QueryPlan, bundle: Any) -> FastAnswerResponse:
+        """Comparison Mode: Side-by-side metrics via CompareService."""
+        ticker, evidence, citations, warnings = self._unpack_bundle(bundle)
+        by_type = self._group_evidence(evidence)
+        quote_data, profile_data, news_items = self._extract_core(by_type)
+
+        company = profile_data.get("name") or company_name_from_plan(plan)
+
+        answer = f"Comparison data for {company or ticker} ({ticker}). "
+        answer += (
+            "For full side-by-side comparison, use the Compare endpoint with multiple tickers. "
+            "Fast Answer provides single-ticker evidence only."
+        )
+        answer += " This is research information only — not investment advice."
+
+        key_takeaways: list[str] = []
+        price = quote_data.get("price")
+        change_pct = quote_data.get("change_pct")
+        if price is not None:
+            key_takeaways.append(f"{ticker} is trading at {fmt_price(price)}, {direction_word(change_pct)} {fmt_pct(change_pct)} today.")
+        if profile_data.get("sector"):
+            key_takeaways.append(f"Sector: {profile_data['sector']}.")
+        key_takeaways.append("Run Deep Search for comprehensive multi-ticker comparison.")
+
+        movement_drivers: list[MovementDriver] = []
+        scenarios: list[Scenario] = []
+
+        return self._assemble_response(
+            plan, bundle, ticker, company, answer, key_takeaways,
+            movement_drivers, scenarios, citations, warnings, evidence,
+        )
+
+    # ── Default blueprint (preserved original logic) ──────────────
+
+    def _synthesize_default(self, plan: QueryPlan, bundle: Any) -> FastAnswerResponse:
+        """Default synthesis for intents without a specialized blueprint."""
+        ticker, evidence, citations, warnings = self._unpack_bundle(bundle)
+        by_type = self._group_evidence(evidence)
+        quote_data, profile_data, news_items = self._extract_core(by_type)
+
+        price = quote_data.get("price")
+        change_pct = quote_data.get("change_pct")
+        company = profile_data.get("name") or company_name_from_plan(plan)
+        direction = direction_word(change_pct)
+
+        # --- Build answer with proper formatting ---
+        answer = self._build_price_answer(company, ticker, price, change_pct, direction)
+
+        # Add top news headline to answer (cleaned, not raw)
+        if news_items:
+            top_news_title = clean_summary(news_items[0].title, max_len=120)
+            if top_news_title:
+                answer += f" Latest headline: {top_news_title}."
+
+        answer += " This is research information only — not investment advice."
+
+        # --- Key takeaways ---
+        key_takeaways: list[str] = []
+        if price is not None and change_pct is not None:
+            mag = magnitude_enum(change_pct)
+            if mag == "large":
+                key_takeaways.append(f"{ticker} is seeing a significant {direction} move of {fmt_pct(change_pct)} today.")
+            elif mag == "moderate":
+                key_takeaways.append(f"{ticker} is {direction} {fmt_pct(change_pct)} today, a moderate move.")
+            else:
+                key_takeaways.append(f"{ticker} is relatively flat today ({fmt_pct(change_pct)}).")
+
         for news_item in news_items[:3]:
-            title = _clean_summary(news_item.title, max_len=120)
+            title = clean_summary(news_item.title, max_len=120)
             if title:
                 key_takeaways.append(f"Recent headline: {title}")
 
-        # Profile takeaway
         if profile_data.get("sector"):
-            key_takeaways.append(
-                f"Sector: {profile_data['sector']}."
-            )
+            key_takeaways.append(f"Sector: {profile_data['sector']}.")
 
         if not key_takeaways:
-            key_takeaways.append(
-                "Evidence gathered from available data sources. "
-                "Run Deep Search for comprehensive research."
-            )
+            key_takeaways.append("Evidence gathered from available data sources. Run Deep Search for comprehensive research.")
 
-        # --- Movement drivers (with direction/magnitude, no empty bullets) ---
+        # --- Movement drivers ---
+        movement_drivers = self._build_movement_drivers(ticker, price, change_pct, quote_data, citations, news_items)
+
+        # --- Evidence-gated scenarios ---
+        catalyst_items = self._filter_catalysts(news_items, ticker, company)
+        scenarios = self._build_evidence_gated_scenarios(ticker, price, change_pct, catalyst_items, citations, warnings, key_takeaways)
+
+        return self._assemble_response(
+            plan, bundle, ticker, company, answer, key_takeaways,
+            movement_drivers, scenarios, citations, warnings, evidence,
+        )
+
+    # ── Shared helpers ────────────────────────────────────────────
+
+    @staticmethod
+    def _unpack_bundle(bundle: Any) -> tuple[str, list[Any], list[Citation], list[str]]:
+        """Extract common fields from the evidence bundle."""
+        return bundle.ticker, list(bundle.evidence), list(bundle.citations), list(bundle.warnings)
+
+    @staticmethod
+    def _group_evidence(evidence: list[Any]) -> dict[str, list[Any]]:
+        """Group evidence items by source_type."""
+        by_type: dict[str, list[Any]] = {}
+        for item in evidence:
+            by_type.setdefault(item.source_type, []).append(item)
+        return by_type
+
+    @staticmethod
+    def _extract_core(by_type: dict[str, list[Any]]) -> tuple[dict, dict, list[Any]]:
+        """Extract quote, profile, and news from grouped evidence."""
+        quote_items = by_type.get("market", [])
+        profile_items = by_type.get("profile", [])
+        news_items = by_type.get("news", [])
+        quote_data = quote_items[0].data if quote_items else {}
+        profile_data = profile_items[0].data if profile_items else {}
+        return quote_data, profile_data, news_items
+
+    @staticmethod
+    def _build_price_answer(company: str, ticker: str, price: Any, change_pct: Any, direction: str) -> str:
+        """Build the opening price sentence."""
+        if price is not None and change_pct is not None:
+            return (
+                f"{company or ticker} ({ticker}) is trading at "
+                f"{fmt_price(price)}, {direction} {fmt_pct(change_pct)} today."
+            )
+        if price is not None:
+            return f"{company or ticker} ({ticker}) is trading at {fmt_price(price)}."
+        return f"Evidence collected for {ticker}."
+
+    @staticmethod
+    def _filter_catalysts(news_items: list[Any], ticker: str, company: str) -> list[Any]:
+        """Filter news items to only genuine catalysts (not generic pages).
+
+        Uses classify_source_item from relevance module when available,
+        otherwise falls back to basic filtering.
+        """
+        try:
+            from tradingagents.utils.relevance import classify_source_item
+            catalysts = []
+            for item in news_items:
+                item_dict = {
+                    "title": item.title or "",
+                    "summary": item.summary or "",
+                    "url": item.url or "",
+                    "source": item.provider,
+                }
+                classified = classify_source_item(item_dict, ticker, company, "")
+                if classified.get("is_news_catalyst", True):
+                    catalysts.append(item)
+            return catalysts
+        except (ImportError, AttributeError):
+            # Fallback: return all news items
+            return list(news_items)
+
+    def _build_price_takeaways(
+        self, ticker: str, price: Any, change_pct: Any,
+        catalyst_items: list[Any], profile_data: dict,
+    ) -> list[str]:
+        """Build key_takeaways list for price movement intents."""
+        key_takeaways: list[str] = []
+        if price is not None and change_pct is not None:
+            mag = magnitude_enum(change_pct)
+            direction = direction_word(change_pct)
+            if mag == "large":
+                key_takeaways.append(f"{ticker} is seeing a significant {direction} move of {fmt_pct(change_pct)} today.")
+            elif mag == "moderate":
+                key_takeaways.append(f"{ticker} is {direction} {fmt_pct(change_pct)} today, a moderate move.")
+            else:
+                key_takeaways.append(f"{ticker} is relatively flat today ({fmt_pct(change_pct)}).")
+
+        for item in catalyst_items[:3]:
+            title = clean_summary(item.title, max_len=120)
+            if title:
+                key_takeaways.append(f"News catalyst: {title}")
+
+        if not catalyst_items:
+            key_takeaways.append("No clear company-specific news catalyst identified in available sources.")
+
+        if profile_data.get("sector"):
+            key_takeaways.append(f"Sector: {profile_data['sector']}.")
+
+        if not key_takeaways:
+            key_takeaways.append("Evidence gathered from available data sources. Run Deep Search for comprehensive research.")
+
+        return key_takeaways
+
+    def _build_movement_drivers(
+        self, ticker: str, price: Any, change_pct: Any,
+        quote_data: dict, citations: list[Citation], news_items: list[Any],
+    ) -> list[MovementDriver]:
+        """Build movement drivers list."""
         movement_drivers: list[MovementDriver] = []
-        if quote_items and price is not None:
-            driver_text = f"{ticker} is trading at {_fmt_price(price)}"
+        if price is not None:
+            driver_text = f"{ticker} is trading at {fmt_price(price)}"
             if change_pct is not None:
-                driver_text += f", {direction} {_fmt_pct(change_pct)}"
+                driver_text += f", {direction_word(change_pct)} {fmt_pct(change_pct)}"
             market_citations = [c.id for c in citations if c.source_type == "market"][:2]
             movement_drivers.append(
                 MovementDriver(
                     label="Price Action",
                     summary=driver_text,
                     driver=driver_text,
-                    direction=_direction_enum(change_pct),
-                    magnitude=_magnitude_enum(change_pct),
-                    evidence=[quote_items[0].summary or driver_text],
+                    direction=direction_enum(change_pct),
+                    magnitude=magnitude_enum(change_pct),
+                    evidence=[driver_text],
                     citations=market_citations,
                     citation_ids=market_citations,
                 )
             )
 
         for news_item in news_items[:3]:
-            title = _clean_summary(news_item.title, max_len=120)
-            if title:  # Skip if title is empty
+            title = clean_summary(news_item.title, max_len=120)
+            if title:
                 news_cids = [news_item.citation_id] if news_item.citation_id else []
                 movement_drivers.append(
                     MovementDriver(
@@ -295,29 +604,49 @@ class FastAnswerService:
                         driver=title,
                         direction="neutral",
                         magnitude="moderate",
-                        evidence=[_clean_summary(news_item.summary, max_len=120)] if news_item.summary else [],
+                        evidence=[clean_summary(news_item.summary, max_len=120)] if news_item.summary else [],
                         citations=news_cids,
                         citation_ids=news_cids,
                     )
                 )
+        return movement_drivers
 
-        # --- Charts (empty; chart data can be added by stock_service) ---
-        charts = [empty_chart_payload(ticker, plan.time_window)]
+    def _build_evidence_gated_scenarios(
+        self, ticker: str, price: Any, change_pct: Any,
+        catalyst_items: list[Any], citations: list[Citation],
+        warnings: list[str], key_takeaways: list[str],
+    ) -> list[Scenario]:
+        """Build scenarios only if concrete evidence supports them (Task 8).
 
-        # --- Risks ---
-        risks: list[str] = [
-            "Market data may be delayed; verify before acting.",
-            "Evidence coverage depends on available data sources.",
-        ]
-        if warnings:
-            risks.append(f"Data quality note: {warnings[0]}")
+        If evidence is insufficient, return empty list and add advisory to takeaways.
+        """
+        has_momentum = price is not None and change_pct is not None and abs(change_pct) >= 0.5
+        has_catalysts = len(catalyst_items) >= 1
 
-        # --- Scenarios (with thesis/key_factors for frontend) ---
-        constructive_drivers = [d.summary for d in movement_drivers if d.direction == "bullish"][:2]
+        if not has_momentum and not has_catalysts:
+            # Evidence insufficient — suppress scenarios, add advisory
+            key_takeaways.append(
+                "Evidence is insufficient to construct research scenarios. "
+                f"Watch for: upcoming earnings, SEC filings, and sector trends for {ticker}."
+            )
+            return []
+
+        # Build evidence-supported scenarios
+        constructive_drivers = []
+        if has_momentum and change_pct is not None and change_pct > 0:
+            constructive_drivers.append(f"Positive momentum: {fmt_pct(change_pct)} move")
+        for item in catalyst_items[:2]:
+            title = clean_summary(item.title, max_len=80)
+            if title:
+                constructive_drivers.append(title)
+
         cautious_drivers = [w for w in warnings[:2]]
+        if has_momentum and change_pct is not None and change_pct < 0:
+            cautious_drivers.insert(0, f"Negative momentum: {fmt_pct(change_pct)} move")
+
         constructive_cids = [c.id for c in citations if c.source_type in {"market", "news"}][:2]
 
-        scenarios: list[Scenario] = [
+        return [
             Scenario(
                 label="Constructive case",
                 summary=f"Positive momentum and news catalysts could support continued interest in {ticker}.",
@@ -347,14 +676,44 @@ class FastAnswerService:
             ),
         ]
 
+    def _assemble_response(
+        self,
+        plan: QueryPlan,
+        bundle: Any,
+        ticker: str,
+        company: str,
+        answer: str,
+        key_takeaways: list[str],
+        movement_drivers: list[MovementDriver],
+        scenarios: list[Scenario],
+        citations: list[Citation],
+        warnings: list[str],
+        evidence: list[Any],
+    ) -> FastAnswerResponse:
+        """Build the final FastAnswerResponse with data quality assessment."""
+        from tradingagents.services.chart_payloads import empty_chart_payload
+
+        charts = [empty_chart_payload(ticker, plan.time_window)]
+
+        # --- Risks ---
+        risks: list[str] = [
+            "Market data may be delayed; verify before acting.",
+            "Evidence coverage depends on available data sources.",
+        ]
+        if warnings:
+            risks.append(f"Data quality note: {warnings[0]}")
+
         # --- Follow-up questions ---
         follow_ups = _FOLLOW_UPS.get(plan.intent, _FOLLOW_UPS["general"])
 
         # --- Data quality ---
+        by_type: dict[str, list[Any]] = {}
+        for item in evidence:
+            by_type.setdefault(item.source_type, []).append(item)
+
         providers_used = list({item.provider for item in evidence if item.provider})
-        available_types = set(by_type.keys())
         all_types = {"market", "profile", "news", "macro", "fundamentals", "filings", "earnings", "sentiment", "insider"}
-        missing_types = sorted(all_types - available_types)
+        missing_types = sorted(all_types - set(by_type.keys()))
         missing_source_notes = [f"{t} unavailable" for t in missing_types]
         citation_count = len(citations)
         evidence_count = len(evidence)

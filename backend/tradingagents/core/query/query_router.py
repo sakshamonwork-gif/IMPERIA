@@ -7,12 +7,13 @@ enhancement can be layered on top in a future phase.
 Fast Answer intents (no agent runtime required):
   price_action, why_moving, latest_news, earnings_date, earnings_snapshot,
   fundamentals_snapshot, risks_snapshot, sentiment_snapshot, market_summary,
-  compare_quick, screener
+  compare_quick, screener, macro_summary
 
 Deep Search intents (agent runtime required):
   deep_research, full_report, bull_bear_thesis, risk_report, earnings_deep_dive,
   filing_deep_dive, valuation_analysis, scenario_analysis, macro_exposure,
-  sentiment_analysis, insider_institutional_analysis, compare_deep
+  sentiment_analysis, insider_institutional_analysis, compare_deep,
+  pre_earnings, macro_impact, geopolitical_impact
 """
 
 from __future__ import annotations
@@ -74,18 +75,38 @@ _DEEP_TRIGGERS: list[str] = [
 ]
 
 # Intent patterns: (regex, intent_name, mode, required_sources, time_window_hint)
+# IMPORTANT: More specific patterns must come BEFORE generic catch-alls.
 _INTENT_RULES: list[tuple[str, str, _ModeType, list[str], str]] = [
+    # --- Specific intents first (prevent shadowing by generic patterns) ---
+
+    # Comparison -- multi-ticker queries with "vs", "and", "versus", "compare"
+    (r"\bcompare\b.*\b(?:and|vs\.?|versus)\b|\bvs\.?\s+\w+\b|\bversus\b|\b\w+\s+(?:vs\.?|versus)\s+\w+\b", "comparison", "fast", ["market", "fundamentals"], "1mo"),
+
+    # Macro & Geopolitical (deep intents)
+    (r"\bmacro\s+impact\b|\binterest\s+rate\b|\brates?\s+impact\b|\bfed\b.*\b(?:impact|effect|affect)\b", "macro_impact", "deep", ["macro", "market", "fundamentals"], "1y"),
+    (r"\bwar\b|\bgeopolitical\b|\bconflict\b|\bsanctions?\b|\btariffs?\b|\bsupply\s+chain\b|\bmiddle\s+east\b|\btrade\s+war\b", "geopolitical_impact", "deep", ["macro", "news", "fundamentals", "risk"], "3mo"),
+
+    # Macro summary (fast intent for standalone macro queries)
+    (r"\b(?:inflation|interest\s+rates?|rates|gdp|unemployment|dollar|usd|macroeconomic|macro\s+(?:outlook|conditions?|environment))\b", "macro_summary", "fast", ["macro", "market"], "1mo"),
+
+    # Filings (deep)
+    (r"\bfilings?\b|\bsec\b|\b10-k\b|\b10-q\b|\b8-k\b|\bannual\s+report\b", "filings", "deep", ["filings"], "1y"),
+
+    # Earnings (deep pre-earnings, fast for date/snapshot)
+    (r"\bpre[-\s]?earnings\b|\bbefore\s+earnings\b|\banaly[sz]e\s+\w+\s+before\s+earnings\b", "pre_earnings", "deep", ["earnings", "fundamentals", "news"], "3mo"),
+    (r"\bearnings\s+date\b|\bnext\s+earnings\b|\bwhen\s+(?:does|is)\s+\w+\s+(?:report|reporting)\b", "earnings", "fast", ["earnings"], "1mo"),
+    (r"\b(?:EPS|guidance|quarterly\s+results?|annual\s+results?)\b|\bearnings\s+(?:snap|sum|over|quick|last)\b|\blast\s+(?:quarter|q[1-4])\s+earnings\b", "earnings", "fast", ["earnings"], "3mo"),
+
+    # Valuation (deep)
+    (r"\bvaluation\b|\bvalued\b|\bmultiple\b|\bp\/e\b|\bpe ratio\b|\bexpensive\b|\bcheap\b", "valuation", "deep", ["fundamentals", "market", "profile"], "3mo"),
+
+    # Risk review (fast)
+    (r"\bbiggest\s+risks?\b|\btop\s+risks?\b|\bmain\s+risks?\b|\brisk\s+review\b", "risk_review", "fast", ["fundamentals", "news", "filings"], "1mo"),
+
     # --- Product-facing normal-investor intents ---
     (r"\bwhy\s+(?:is\s+)?(?:\w+\s+)?(?:moving|up|down|dropping|rising|falling|surging|rallying|crashing)\b|\bwhat\s+happened\s+to\b", "price_movement", "fast", ["market", "news"], "1d"),
     (r"\bcompany\s+overview\b|\bwhat\s+does\s+\w+\s+do\b|\boverview\s+of\b", "company_overview", "fast", ["profile", "fundamentals"], "1mo"),
-    (r"\bearnings\s+date\b|\bnext\s+earnings\b|\bwhen\s+(?:does|is)\s+\w+\s+(?:report|reporting)\b", "earnings", "fast", ["earnings"], "1mo"),
-    (r"\bpre[-\s]?earnings\b|\bbefore\s+earnings\b|\banaly[sz]e\s+\w+\s+before\s+earnings\b", "pre_earnings", "deep", ["earnings", "fundamentals", "news"], "3mo"),
-    (r"\bmacro\s+impact\b|\binterest\s+rate\b|\binflation\b|\bfed\b|\brates?\s+impact\b", "macro_impact", "deep", ["macro", "market", "fundamentals"], "1y"),
-    (r"\bwar\b|\bgeopolitical\b|\bconflict\b|\bsanctions?\b|\btariffs?\b", "geopolitical_impact", "deep", ["macro", "news", "fundamentals", "risk"], "3mo"),
-    (r"\bbiggest\s+risks?\b|\btop\s+risks?\b|\bmain\s+risks?\b|\brisk\s+review\b", "risk_review", "fast", ["fundamentals", "news", "filings"], "1mo"),
-    (r"\bcompare\b.*\b(?:and|vs\.?|versus)\b|\bvs\.?\s+\w+\b|\bversus\b", "comparison", "fast", ["market", "fundamentals"], "1mo"),
-    (r"\bvaluation\b|\bvalued\b|\bmultiple\b|\bp\/e\b|\bpe ratio\b|\bexpensive\b|\bcheap\b", "valuation", "deep", ["fundamentals", "market", "profile"], "3mo"),
-    (r"\bfilings?\b|\bsec\b|\b10-k\b|\b10-q\b|\b8-k\b", "filings", "deep", ["filings"], "1y"),
+
     # --- Fast intents ---
     (r"\bwhy\s+(?:is\s+)?(?:\w+\s+)?(?:moving|up|down|dropping|rising|falling|surging|rallying|crashing)\b", "why_moving", "fast", ["market", "news"], "1d"),
     (r"\bprice\s+action\b", "price_action", "fast", ["market"], "1d"),
@@ -227,6 +248,7 @@ _FAST_TO_DEEP_INTENT: dict[str, str] = {
     "earnings": "earnings",
     "pre_earnings": "pre_earnings",
     "macro_impact": "macro_impact",
+    "macro_summary": "macro_exposure",
     "geopolitical_impact": "geopolitical_impact",
     "risk_review": "risk_review",
     "comparison": "comparison",

@@ -81,12 +81,13 @@ class StockService:
         """Recent news items."""
         ticker = ticker.upper()
         try:
-            from tradingagents.providers.news import get_news
-            items = get_news(ticker, limit=limit)
+            from tradingagents.providers.router import get_router
+            items = get_router().get_news(ticker, limit=limit)
             return {
                 "ticker": ticker,
-                "news": items,
+                "news": list(items),
                 "count": len(items),
+                "diagnostics": getattr(items, "diagnostics", []),
                 "not_investment_advice": True,
             }
         except Exception as exc:
@@ -95,6 +96,7 @@ class StockService:
                 "ticker": ticker,
                 "news": [],
                 "count": 0,
+                "diagnostics": [],
                 "warnings": [f"news_unavailable: {type(exc).__name__}"],
                 "not_investment_advice": True,
             }

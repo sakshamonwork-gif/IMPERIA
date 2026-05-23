@@ -1,0 +1,1 @@
+{"nodes": [{"id": "evidence_auditor_agent_evidenceauditor", "label": "Evidence Auditor", "file_type": "code", "source_file": "backend/tradingagents/core/agents/impl/evidence_auditor_agent.py", "source_location": null, "source_url": null, "captured_at": null, "author": null, "contributor": null}], "edges": [], "hyperedges": []}

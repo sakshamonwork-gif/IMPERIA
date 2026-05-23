@@ -39,6 +39,20 @@ def run(bundle: dict[str, Any], upstream: dict[str, dict[str, Any]] | None = Non
         negatives.extend(result.get("negative_signals", [])[:2])
         warnings.extend(result.get("warnings", [])[:2])
     ticker = bundle.get("ticker", "")
+
+    # --- Task 6: Anti-hallucination causal discipline ---
+    news_result = upstream.get("news_event", {})
+    material_news = news_result.get("material_news") or news_result.get("material_events") or []
+    has_verified_catalysts = any(
+        isinstance(item, dict) and item.get("title")
+        for item in material_news
+    )
+
+    _NO_CATALYST_STATEMENT = (
+        "This run did not establish a specific company news catalyst; "
+        "asset variance cannot be definitively tied to isolated tracking events."
+    )
+
     executive = _ensure_disclaimer(
         f"{ticker} research summary: IMPERIA gathered market data, news, filings, fundamentals, "
         f"earnings, sentiment, and context. "
@@ -54,15 +68,49 @@ def run(bundle: dict[str, Any], upstream: dict[str, dict[str, Any]] | None = Non
     factors = upstream.get("research_factors", {})
     risk_result = upstream.get("risk", {})
     price_result = upstream.get("price_action", {})
-    news_result = upstream.get("news_event", {})
     fundamentals_result = upstream.get("fundamentals", {})
     macro_result = upstream.get("market_context", {})
     earnings_result = upstream.get("earnings", {})
     filings_result = upstream.get("sec_filings", {})
-    direct_answer = _ensure_disclaimer(
-        f"{ticker} research answer: the available evidence suggests "
-        f"{'; '.join(findings[:2]) if findings else 'specific drivers are not clear from the available sources'}."
-    )
+
+    # --- Direct answer: guard against unsupported causal claims ---
+    if has_verified_catalysts:
+        direct_answer = _ensure_disclaimer(
+            f"{ticker} research answer: the available evidence suggests "
+            f"{'; '.join(findings[:2]) if findings else 'specific drivers are not clear from the available sources'}."
+        )
+    else:
+        direct_answer = _ensure_disclaimer(
+            f"{ticker} research answer: the available evidence does not identify a clear "
+            "company-specific news driver. "
+            f"{_NO_CATALYST_STATEMENT} "
+            f"Context findings: {'; '.join(findings[:2]) if findings else 'data coverage is limited'}."
+        )
+
+    # --- What happened: guard against unsupported causal claims ---
+    if has_verified_catalysts:
+        what_happened = "; ".join(findings[:5]) or "Available data was too sparse to isolate a driver."
+    else:
+        what_happened = (
+            f"{_NO_CATALYST_STATEMENT} "
+            f"Context: {'; '.join(findings[:3]) or 'Available data was too sparse to isolate a driver.'}."
+        )
+
+    # --- News catalysts: suppress if no verified catalysts ---
+    if has_verified_catalysts:
+        news_catalysts = [
+            {
+                "label": item.get("title", "News catalyst"),
+                "summary": item.get("snippet") or item.get("rationale") or item.get("title", ""),
+                "evidence": [item.get("snippet") or item.get("rationale") or ""],
+                "citations": item.get("citation_ids", []),
+            }
+            for item in material_news[:5]
+            if isinstance(item, dict)
+        ]
+    else:
+        news_catalysts = []
+
     return output(
         agent_name="Research Synthesizer Agent",
         bundle=bundle,
@@ -77,19 +125,10 @@ def run(bundle: dict[str, Any], upstream: dict[str, dict[str, Any]] | None = Non
         confidence=68 if all_cit_ids else 25,
         executive_summary=direct_answer,
         direct_answer=direct_answer,
-        what_happened="; ".join(findings[:5]) or "Available data was too sparse to isolate a driver.",
+        what_happened=what_happened,
         price_action=price_result.get("summary", ""),
         why_it_matters="These signals help frame what changed, why it may matter, and which sources should be verified.",
-        news_catalysts=[
-            {
-                "label": item.get("title", "News catalyst"),
-                "summary": item.get("snippet") or item.get("rationale") or item.get("title", ""),
-                "evidence": [item.get("snippet") or item.get("rationale") or ""],
-                "citations": item.get("citation_ids", []),
-            }
-            for item in (news_result.get("material_news") or news_result.get("material_events") or [])[:5]
-            if isinstance(item, dict)
-        ],
+        news_catalysts=news_catalysts,
         fundamentals_context=fundamentals_result.get("summary", ""),
         macro_context=macro_result.get("summary", ""),
         earnings_context=earnings_result.get("summary", ""),
@@ -124,3 +163,4 @@ def run(bundle: dict[str, Any], upstream: dict[str, dict[str, Any]] | None = Non
         contributing_agents=[a for a in upstream if a != "evidence_auditor"],
         disclaimer=_DISCLAIMER,
     )
+

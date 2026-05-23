@@ -15,7 +15,7 @@ from tradingagents.providers.router import ProviderRouter, get_router
 
 @pytest.fixture(autouse=True)
 def demo_mode(monkeypatch):
-    monkeypatch.setenv("IMPERIA_DEMO_MODE", "true")
+    monkeypatch.setenv("IMPERIA_DEMO_MODE", "false")
 
 
 class TestProviderRouterQuote:
@@ -156,9 +156,16 @@ class TestProviderRouterFundamentals:
     def test_get_fundamentals_falls_back_to_yfinance(self, monkeypatch):
         monkeypatch.delenv("FINANCIAL_MODELING_PREP_API_KEY", raising=False)
         monkeypatch.delenv("EODHD_API_KEY", raising=False)
-        mock_fund = {"ticker": "AAPL", "pe_ratio": 28.5, "source": "yfinance", "warnings": []}
+        mock_snapshot = {
+            "ticker": "AAPL",
+            "latest_metrics": {
+                "pe_ratio": {"value": 28.5, "provider": "YFINANCE"}
+            },
+            "source": "yfinance",
+            "warnings": [],
+        }
 
-        with patch("tradingagents.providers.fundamentals.get_fundamentals", return_value=mock_fund):
+        with patch("tradingagents.services.financial_statement_service.FinancialStatementService.get_financial_snapshot", return_value=mock_snapshot):
             router = ProviderRouter()
             result = router.get_fundamentals("AAPL")
 

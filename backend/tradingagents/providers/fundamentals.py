@@ -13,53 +13,31 @@ logger = logging.getLogger(__name__)
 
 
 def get_fundamentals(ticker: str) -> dict[str, Any]:
-    """Return basic fundamentals. Falls back gracefully."""
-    from tradingagents.providers.demo.provider import (
-        is_demo_mode,
-        get_demo_fundamentals,
-        DEMO_WARNING,
-    )
+    """Return basic fundamentals using FinancialStatementService."""
+    from tradingagents.services.financial_statement_service import FinancialStatementService
 
     symbol = ticker.upper().strip()
-
-    if is_demo_mode():
-        demo = get_demo_fundamentals(symbol)
-        if demo:
-            return demo
+    service = FinancialStatementService()
+    try:
+        snapshot = service.get_financial_snapshot(symbol)
+        # Flatten latest_metrics for backward compatibility
+        if "latest_metrics" in snapshot:
+            for k, val in snapshot["latest_metrics"].items():
+                if isinstance(val, dict) and "value" in val:
+                    snapshot[k] = val["value"]
+        snapshot["source"] = "multi-provider"
+        return snapshot
+    except Exception as exc:
+        logger.debug("FinancialStatementService get_financial_snapshot failed for %s: %s", symbol, exc)
         return {
             "ticker": symbol,
-            "source": "demo_unavailable",
-            "warnings": [f"{symbol} not in demo universe.", DEMO_WARNING],
+            "company_name": f"{symbol} Corporation",
+            "currency": "USD",
+            "statements": {},
+            "latest_metrics": {},
+            "warnings": [f"snapshot_failed: {str(exc)}"],
+            "data_quality": {"overall": "insufficient", "providers_used": [], "missing_fields": [], "warnings": [], "audit_notes": []},
+            "not_investment_advice": True,
+            "source": "failed",
         }
 
-    try:
-        import yfinance as yf
-
-        info = yf.Ticker(symbol).info or {}
-        if info:
-            return {
-                "ticker": symbol,
-                "market_cap": info.get("marketCap"),
-                "pe_ratio": info.get("trailingPE"),
-                "forward_pe": info.get("forwardPE"),
-                "peg_ratio": info.get("pegRatio"),
-                "eps": info.get("trailingEps"),
-                "revenue": info.get("totalRevenue"),
-                "gross_margin": info.get("grossMargins"),
-                "profit_margin": info.get("profitMargins"),
-                "return_on_equity": info.get("returnOnEquity"),
-                "debt_to_equity": info.get("debtToEquity"),
-                "free_cashflow": info.get("freeCashflow"),
-                "source": "yfinance",
-                "warnings": [],
-            }
-    except ImportError:
-        pass
-    except Exception as exc:
-        logger.debug("yfinance fundamentals failed for %s: %s", symbol, exc)
-
-    return {
-        "ticker": symbol,
-        "source": "unavailable",
-        "warnings": ["Fundamentals data unavailable."],
-    }

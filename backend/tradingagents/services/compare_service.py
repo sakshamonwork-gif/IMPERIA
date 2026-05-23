@@ -11,45 +11,71 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from tradingagents.utils.formatting import (
+    fmt_large_value,
+    fmt_margin,
+    fmt_pct,
+    fmt_ratio,
+)
+
 logger = logging.getLogger(__name__)
 
 # ─── Dimension helpers ────────────────────────────────────────────────────────
+# Thin wrappers for backward compatibility with the compare row builder.
+# All formatting logic now lives in tradingagents.utils.formatting.
+
 
 def _fmt_currency(v: float | None) -> str:
     if v is None:
         return "N/A"
-    if v >= 1e12:
-        return f"${v/1e12:.2f}T"
-    if v >= 1e9:
-        return f"${v/1e9:.2f}B"
-    if v >= 1e6:
-        return f"${v/1e6:.2f}M"
-    return f"${v:,.0f}"
+    return fmt_large_value(v)
 
 
 def _fmt_pct(v: float | None) -> str:
     if v is None:
         return "N/A"
-    sign = "+" if v >= 0 else ""
-    return f"{sign}{v:.1f}%"
+    return fmt_pct(v, signed=True)
 
 
 def _fmt_x(v: float | None, decimals: int = 1) -> str:
     if v is None:
         return "N/A"
-    return f"{v:.{decimals}f}x"
+    return fmt_ratio(v, suffix="x")
 
 
 def _fmt_ratio(v: float | None, decimals: int = 1) -> str:
     if v is None:
         return "N/A"
-    return f"{v:.{decimals}f}"
+    return fmt_ratio(v, suffix="")
 
 
 def _safe_pct(v: float | None) -> str:
     if v is None:
         return "N/A"
-    return f"{v * 100:.1f}%"
+    return fmt_margin(v)
+
+
+def _get_metric(fund: dict[str, Any], key: str, fallback_keys: list[str] | None = None) -> Any:
+    latest_metrics = fund.get("latest_metrics") or {}
+    if key in latest_metrics:
+        val = latest_metrics[key]
+        if isinstance(val, dict) and "value" in val:
+            return val["value"]
+        return val
+    if fallback_keys:
+        for fk in fallback_keys:
+            if fk in latest_metrics:
+                val = latest_metrics[fk]
+                if isinstance(val, dict) and "value" in val:
+                    return val["value"]
+                return val
+    if key in fund:
+        return fund[key]
+    if fallback_keys:
+        for fk in fallback_keys:
+            if fk in fund:
+                return fund[fk]
+    return None
 
 
 class CompareService:
@@ -91,41 +117,27 @@ class CompareService:
                 entry["change_pct"] = quote.get("change_pct")
 
                 # Valuation
-                entry["market_cap"] = fund.get("market_cap") or fund.get("marketCap")
-                entry["pe_ratio"] = fund.get("pe_ratio") or fund.get("trailingPE")
-                entry["pb_ratio"] = fund.get("pb_ratio") or fund.get("priceToBook")
-                entry["ev_ebitda"] = fund.get("ev_ebitda") or fund.get("enterpriseToEbitda")
-                entry["ps_ratio"] = fund.get("ps_ratio") or fund.get("priceToSalesTrailing12Months")
-                entry["peg_ratio"] = fund.get("peg_ratio") or fund.get("pegRatio")
+                entry["market_cap"] = _get_metric(fund, "market_cap", ["marketCap"])
+                entry["pe_ratio"] = _get_metric(fund, "pe_ratio", ["trailingPE"])
+                entry["pb_ratio"] = _get_metric(fund, "pb_ratio", ["priceToBook"])
+                entry["ev_ebitda"] = _get_metric(fund, "ev_ebitda", ["enterpriseToEbitda"])
+                entry["ps_ratio"] = _get_metric(fund, "ps_ratio", ["priceToSalesTrailing12Months"])
+                entry["peg_ratio"] = _get_metric(fund, "peg_ratio", ["pegRatio"])
 
                 # Growth / profitability
-                entry["revenue_growth"] = (
-                    fund.get("revenue_growth") or fund.get("revenueGrowth")
-                )
-                entry["earnings_growth"] = (
-                    fund.get("earnings_growth") or fund.get("earningsGrowth")
-                )
-                entry["gross_margin"] = (
-                    fund.get("gross_margin") or fund.get("grossMargins")
-                )
-                entry["operating_margin"] = (
-                    fund.get("operating_margin") or fund.get("operatingMargins")
-                )
-                entry["profit_margin"] = (
-                    fund.get("profit_margin") or fund.get("profitMargins")
-                )
-                entry["roe"] = fund.get("roe") or fund.get("returnOnEquity")
-                entry["roa"] = fund.get("roa") or fund.get("returnOnAssets")
+                entry["revenue_growth"] = _get_metric(fund, "revenue_growth", ["revenueGrowth"])
+                entry["earnings_growth"] = _get_metric(fund, "earnings_growth", ["earningsGrowth"])
+                entry["gross_margin"] = _get_metric(fund, "gross_margin", ["grossMargins"])
+                entry["operating_margin"] = _get_metric(fund, "operating_margin", ["operatingMargins"])
+                entry["profit_margin"] = _get_metric(fund, "profit_margin", ["profitMargins"])
+                entry["roe"] = _get_metric(fund, "roe", ["returnOnEquity"])
+                entry["roa"] = _get_metric(fund, "roa", ["returnOnAssets"])
 
                 # Balance sheet
-                entry["debt_to_equity"] = (
-                    fund.get("debt_to_equity") or fund.get("debtToEquity")
-                )
-                entry["current_ratio"] = (
-                    fund.get("current_ratio") or fund.get("currentRatio")
-                )
-                entry["eps"] = fund.get("eps") or fund.get("trailingEps")
-                entry["beta"] = fund.get("beta")
+                entry["debt_to_equity"] = _get_metric(fund, "debt_to_equity", ["debtToEquity"])
+                entry["current_ratio"] = _get_metric(fund, "current_ratio", ["currentRatio"])
+                entry["eps"] = _get_metric(fund, "eps", ["trailingEps"])
+                entry["beta"] = _get_metric(fund, "beta")
 
                 # News headline for context
                 news_items = news_data.get("news", [])

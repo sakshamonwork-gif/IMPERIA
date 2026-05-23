@@ -51,11 +51,12 @@ def get_macro_context(*, sector: str | None = None) -> dict[str, Any]:
     if is_demo_mode():
         return get_demo_macro()
 
-    api_key = os.getenv("FRED_API_KEY")
+    from tradingagents.infra.config import get_fred_api_key
+    api_key = get_fred_api_key()
     if not api_key:
         return _market_proxy_context(
             sector=sector,
-            warnings=["FRED_API_KEY not configured; using ETF/index proxies for macro context."],
+            warnings=["FRED_API_KEY not configured; using ETF/index proxies for macro context. Get a key at https://fred.stlouisfed.org/docs/api/fred/"],
         )
 
     indicators: dict[str, Any] = {}
@@ -167,11 +168,12 @@ def get_yield_curve() -> dict[str, Any]:
             "warnings": [],
         }
 
-    api_key = os.getenv("FRED_API_KEY")
+    from tradingagents.infra.config import get_fred_api_key
+    api_key = get_fred_api_key()
     if not api_key:
         return {
             "source": "FRED",
-            "warnings": ["FRED_API_KEY not configured; yield curve unavailable."],
+            "warnings": ["FRED_API_KEY not configured; yield curve unavailable. Get a key at https://fred.stlouisfed.org/docs/api/fred/"],
         }
 
     from tradingagents.infra.http import safe_get_json

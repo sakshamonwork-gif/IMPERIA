@@ -77,7 +77,7 @@ IMPERIA reads all configuration from environment variables at runtime.
 | `THENEWSAPI_API_TOKEN` | No | TheNewsAPI token. News fallback. |
 | `TAVILY_API_KEY` | No | Tavily search API key. Web-search news enrichment and fallback. |
 
-**News fallback chain:** Marketaux -> FMP News -> Tavily -> NewsAPI -> NewsData -> TheNewsAPI -> yfinance news -> empty with warning
+**News fallback chain:** Marketaux -> FMP News -> NewsAPI -> NewsData -> TheNewsAPI -> yfinance news -> Tavily (final fallback/enrichment)
 
 Articles from multiple providers are merged, deduplicated by URL, and filtered for ticker/company/question relevance before reaching the News Agent.
 

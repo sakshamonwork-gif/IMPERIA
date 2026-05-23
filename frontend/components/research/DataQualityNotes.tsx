@@ -14,13 +14,76 @@ const RISK_COLORS: Record<string, string> = {
   high: "text-red-400",
 };
 
+/** Keywords that indicate a missing data stream warning */
+const MISSING_DATA_KEYWORDS = [
+  "unavailable",
+  "missing",
+  "FRED",
+  "API_KEY",
+  "api_key",
+  "sentiment",
+  "insider",
+  "macro",
+  "failed",
+  "provider_unavailable",
+];
+
+/** Check if a warning is about missing data streams */
+function isMissingDataWarning(w: string): boolean {
+  const lower = w.toLowerCase();
+  return MISSING_DATA_KEYWORDS.some((kw) => lower.includes(kw.toLowerCase()));
+}
+
+/** Check if a warning/note is an auditor pass note */
+function isAuditorPassNote(w: string): boolean {
+  const lower = w.toLowerCase();
+  return (
+    (lower.includes("passed") || lower.includes("pass")) &&
+    (lower.includes("evidence auditor") || lower.includes("quality check") || lower.includes("audit"))
+  );
+}
+
+/** Extract the name of the missing item from a warning */
+function extractMissingItem(w: string): string {
+  // Try to extract a meaningful label from warnings like "provider_unavailable:sentiment"
+  const colonMatch = w.match(/:(\w+)/);
+  if (colonMatch) return colonMatch[1];
+  // Try to extract from "X unavailable" pattern
+  const unavailMatch = w.match(/(\w+)\s+unavailable/i);
+  if (unavailMatch) return unavailMatch[1];
+  return w;
+}
+
 export default function DataQualityNotes({ quality, className = "" }: DataQualityNotesProps) {
   if (!quality) return null;
-  const warnings = [
+
+  const allWarnings = [
     ...(quality.warnings ?? []),
     ...(quality.provider_warnings ?? []),
     ...(quality.auditor_notes ?? []),
   ];
+
+  // Separate auditor pass notes from other warnings
+  const auditorPassNotes = allWarnings.filter(isAuditorPassNote);
+  const nonAuditorWarnings = allWarnings.filter((w) => !isAuditorPassNote(w));
+
+  // Deduplicate missing data stream warnings
+  const missingDataWarnings = nonAuditorWarnings.filter(isMissingDataWarning);
+  const otherWarnings = nonAuditorWarnings.filter((w) => !isMissingDataWarning(w));
+
+  // Cluster missing data into one line
+  const missingItems = [...new Set(missingDataWarnings.map(extractMissingItem))];
+  const clusteredMissingNote =
+    missingItems.length > 0
+      ? `Optional data unavailable: ${missingItems.join(", ")}`
+      : null;
+
+  // Deduplicate remaining warnings
+  const uniqueWarnings = [...new Set(otherWarnings)];
+  if (clusteredMissingNote) {
+    uniqueWarnings.unshift(clusteredMissingNote);
+  }
+
   const providersUsed = quality.providers_used ?? [];
   const missingSources = quality.missing_sources ?? [];
 
@@ -36,6 +99,14 @@ export default function DataQualityNotes({ quality, className = "" }: DataQualit
           {quality.overall}
         </span>
       </div>
+
+      {/* Auditor pass note -- shown as positive baseline */}
+      {auditorPassNotes.length > 0 && (
+        <div className="flex items-center gap-2 text-xs text-emerald-400">
+          <span className="shrink-0">✓</span>
+          <span>Report passed the Evidence Auditor quality check</span>
+        </div>
+      )}
 
       {providersUsed.length > 0 && (
         <div>
@@ -91,9 +162,10 @@ export default function DataQualityNotes({ quality, className = "" }: DataQualit
         </div>
       ) : null}
 
-      {warnings.length > 0 && (
+      {/* Deduplicated warnings */}
+      {uniqueWarnings.length > 0 && (
         <ul className="space-y-0.5">
-          {warnings.map((w, i) => (
+          {uniqueWarnings.map((w, i) => (
             <li key={i} className="text-xs text-yellow-400">
               &#9888; {w}
             </li>

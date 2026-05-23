@@ -12,7 +12,7 @@ import pytest
 
 @pytest.fixture(autouse=True)
 def demo_mode(monkeypatch):
-    monkeypatch.setenv("IMPERIA_DEMO_MODE", "true")
+    monkeypatch.setenv("IMPERIA_DEMO_MODE", "false")
 
 
 class TestGetFmpQuote:
@@ -27,7 +27,7 @@ class TestGetFmpQuote:
     def test_returns_none_when_api_returns_empty(self, monkeypatch):
         monkeypatch.setenv("FINANCIAL_MODELING_PREP_API_KEY", "fmp_test_key_12345678")
 
-        with patch("tradingagents.infra.http.safe_get_json", return_value=[]):
+        with patch("tradingagents.providers.fmp.safe_get_json", return_value=[]):
             from tradingagents.providers.fmp import get_fmp_quote
 
             result = get_fmp_quote("AAPL")
@@ -52,7 +52,7 @@ class TestGetFmpQuote:
             "exchange": "NASDAQ",
         }]
 
-        with patch("tradingagents.infra.http.safe_get_json", return_value=mock_data):
+        with patch("tradingagents.providers.fmp.safe_get_json", return_value=mock_data):
             from tradingagents.providers.fmp import get_fmp_quote
 
             result = get_fmp_quote("AAPL")
@@ -99,7 +99,7 @@ class TestGetFmpProfile:
             "ceo": "Tim Cook",
         }]
 
-        with patch("tradingagents.infra.http.safe_get_json", return_value=mock_data):
+        with patch("tradingagents.providers.fmp.safe_get_json", return_value=mock_data):
             from tradingagents.providers.fmp import get_fmp_profile
 
             result = get_fmp_profile("AAPL")
@@ -133,7 +133,7 @@ class TestGetFmpFundamentals:
             "netProfitMarginTTM": 0.255,
         }]
 
-        with patch("tradingagents.infra.http.safe_get_json", return_value=mock_data):
+        with patch("tradingagents.providers.fmp.safe_get_json", return_value=mock_data):
             from tradingagents.providers.fmp import get_fmp_fundamentals
 
             result = get_fmp_fundamentals("AAPL")

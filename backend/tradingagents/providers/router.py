@@ -24,6 +24,13 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 
+class NewsList(list):
+    """A list of news articles with attached diagnostics metadata."""
+    def __init__(self, iterable=None, diagnostics=None):
+        super().__init__(iterable or [])
+        self.diagnostics = diagnostics or []
+
+
 class ProviderRouter:
     """Central provider dispatch with fallback chains."""
 
@@ -145,148 +152,207 @@ class ProviderRouter:
     ) -> list[dict[str, Any]]:
         """Return news articles using best available provider(s).
 
-        Chain: Marketaux -> FMP News -> Tavily -> NewsAPI -> NewsData -> TheNewsAPI -> yfinance news -> unavailable
+        Chain: Marketaux -> FMP News -> NewsAPI -> NewsData -> TheNewsAPI -> yfinance news -> Tavily
         Articles from multiple providers are merged and deduplicated by URL.
         """
         symbol = ticker.upper().strip()
         seen_urls: set[str] = set()
         articles: list[dict[str, Any]] = []
+        diagnostics = []
 
-        def _finalize() -> list[dict[str, Any]]:
+        def _finalize() -> NewsList:
             from tradingagents.utils.relevance import rank_relevant_news
-            return rank_relevant_news(
+            res = rank_relevant_news(
                 articles,
                 symbol,
                 company_name=company_name,
                 question=question,
                 limit=limit,
             )
+            return NewsList(res, diagnostics=diagnostics)
 
-        def _add(items: list[dict[str, Any]]) -> None:
-            for item in items:
-                url = item.get("url") or ""
-                if url and url in seen_urls:
-                    continue
-                if url:
-                    seen_urls.add(url)
-                articles.append(item)
+        from tradingagents.infra.config import (
+            has_marketaux, has_fmp, has_newsapi, has_newsdata, has_thenewsapi, has_tavily
+        )
+        from tradingagents.utils.relevance import score_news_relevance
 
-        # 1. Marketaux
-        try:
-            from tradingagents.providers.marketaux import get_marketaux_news
-            _add(get_marketaux_news(symbol, limit=limit))
-        except Exception as exc:
-            logger.debug("marketaux failed ticker=%s error=%s", symbol, exc)
+        # 1-6. Standard providers in priority order
+        providers_chain = [
+            (
+                "marketaux",
+                has_marketaux,
+                lambda: __import__("tradingagents.providers.marketaux", fromlist=["get_marketaux_news"]).get_marketaux_news(symbol, limit=limit)
+            ),
+            (
+                "fmp",
+                has_fmp,
+                lambda: __import__("tradingagents.providers.fmp", fromlist=["get_fmp_news"]).get_fmp_news(symbol, limit=limit)
+            ),
+            (
+                "newsapi",
+                has_newsapi,
+                lambda: __import__("tradingagents.providers.newsapi", fromlist=["get_newsapi_articles"]).get_newsapi_articles(symbol, limit=limit)
+            ),
+            (
+                "newsdata",
+                has_newsdata,
+                lambda: __import__("tradingagents.providers.newsdata", fromlist=["get_newsdata_articles"]).get_newsdata_articles(symbol, limit=limit)
+            ),
+            (
+                "thenewsapi",
+                has_thenewsapi,
+                lambda: __import__("tradingagents.providers.thenewsapi", fromlist=["get_thenewsapi_articles"]).get_thenewsapi_articles(symbol, limit=limit)
+            ),
+            (
+                "yfinance",
+                lambda: True,  # Always available
+                lambda: __import__("tradingagents.providers.news", fromlist=["get_news"]).get_news(symbol, limit=limit)
+            ),
+        ]
 
-        if len(articles) >= limit:
-            return _finalize()
+        for provider_id, check_config, fetch_fn in providers_chain:
+            # If we already have enough relevant articles, we can stop the fallback chain
+            if len(articles) >= limit:
+                break
 
-        # 2. FMP stock news
-        try:
-            from tradingagents.providers.fmp import get_fmp_news
-            _add(get_fmp_news(symbol, limit=limit))
-        except Exception as exc:
-            logger.debug("fmp_news failed ticker=%s error=%s", symbol, exc)
+            configured = check_config()
+            diag = {
+                "provider": provider_id,
+                "configured": configured,
+                "provider_attempted": False,
+                "result_count": 0,
+                "accepted_count_after_relevance": 0,
+                "rejected_count": 0,
+                "failure_reason": None,
+            }
+            diagnostics.append(diag)
 
-        if len(articles) >= limit:
-            return _finalize()
+            if not configured:
+                continue
 
-        # 3. Tavily search
-        try:
-            from tradingagents.providers.tavily import get_tavily_news
-            _add(get_tavily_news(symbol, company_name=company_name, question=question, limit=limit))
-        except Exception as exc:
-            logger.debug("tavily_news failed ticker=%s error=%s", symbol, exc)
+            diag["provider_attempted"] = True
+            try:
+                raw_items = fetch_fn()
+                if isinstance(raw_items, dict):
+                    raw_items = raw_items.get("news", []) or []
+                elif not isinstance(raw_items, list):
+                    raw_items = []
 
-        if len(articles) >= limit:
-            return _finalize()
+                diag["result_count"] = len(raw_items)
 
-        # 4. NewsAPI
-        try:
-            from tradingagents.providers.newsapi import get_newsapi_articles
-            _add(get_newsapi_articles(symbol, limit=limit))
-        except Exception as exc:
-            logger.debug("newsapi failed ticker=%s error=%s", symbol, exc)
+                for item in raw_items:
+                    if not isinstance(item, dict):
+                        continue
+                    url = item.get("url") or ""
+                    if url and url in seen_urls:
+                        diag["rejected_count"] += 1
+                        continue
 
-        if len(articles) >= limit:
-            return _finalize()
+                    # Score relevance
+                    score, reasons = score_news_relevance(item, symbol, company_name, question)
+                    if score > 0:
+                        enriched = dict(item)
+                        enriched["relevance_score"] = score
+                        enriched["relevance_reason"] = reasons
+                        articles.append(enriched)
+                        if url:
+                            seen_urls.add(url)
+                        diag["accepted_count_after_relevance"] += 1
+                    else:
+                        diag["rejected_count"] += 1
 
-        # 5. NewsData
-        try:
-            from tradingagents.providers.newsdata import get_newsdata_articles
-            _add(get_newsdata_articles(symbol, limit=limit))
-        except Exception as exc:
-            logger.debug("newsdata failed ticker=%s error=%s", symbol, exc)
+            except Exception as exc:
+                diag["failure_reason"] = f"{type(exc).__name__}: {str(exc)}"
+                logger.debug("%s news failed ticker=%s error=%s", provider_id, symbol, exc)
 
-        if len(articles) >= limit:
-            return _finalize()
+        # 7. Tavily (final fallback/enrichment)
+        tavily_configured = has_tavily()
+        tavily_diag = {
+            "provider": "tavily",
+            "configured": tavily_configured,
+            "provider_attempted": False,
+            "result_count": 0,
+            "accepted_count_after_relevance": 0,
+            "rejected_count": 0,
+            "failure_reason": None,
+        }
+        diagnostics.append(tavily_diag)
 
-        # 6. TheNewsAPI
-        try:
-            from tradingagents.providers.thenewsapi import get_thenewsapi_articles
-            _add(get_thenewsapi_articles(symbol, limit=limit))
-        except Exception as exc:
-            logger.debug("thenewsapi failed ticker=%s error=%s", symbol, exc)
+        # Decide whether we should call Tavily
+        # Tavily should be final fallback/enrichment, called mainly when:
+        # - dedicated providers and yfinance return no relevant article catalysts
+        # - or we still need more articles to reach the limit
+        # - or the query needs broader web/macro/geopolitical context (question is non-empty)
+        should_call_tavily = tavily_configured and (
+            len(articles) < limit
+            or bool(question)
+            or len(articles) == 0
+        )
 
-        if len(articles) >= limit:
-            return _finalize()
+        if should_call_tavily:
+            tavily_diag["provider_attempted"] = True
+            try:
+                from tradingagents.providers.tavily import get_tavily_news
+                raw_items = get_tavily_news(symbol, company_name=company_name, question=question, limit=limit)
+                tavily_diag["result_count"] = len(raw_items)
 
-        # 7. yfinance news (free source)
-        try:
-            from tradingagents.providers.news import get_news
-            yf_data = get_news(symbol, limit=limit)
-            _add(yf_data.get("news", yf_data) if isinstance(yf_data, dict) else yf_data)
-        except Exception as exc:
-            logger.debug("yfinance_news failed ticker=%s error=%s", symbol, exc)
+                for item in raw_items:
+                    if not isinstance(item, dict):
+                        continue
+                    url = item.get("url") or ""
+                    if url and url in seen_urls:
+                        tavily_diag["rejected_count"] += 1
+                        continue
+
+                    # Score relevance
+                    score, reasons = score_news_relevance(item, symbol, company_name, question)
+                    if score > 0:
+                        enriched = dict(item)
+                        enriched["relevance_score"] = score
+                        enriched["relevance_reason"] = reasons
+                        articles.append(enriched)
+                        if url:
+                            seen_urls.add(url)
+                        tavily_diag["accepted_count_after_relevance"] += 1
+                    else:
+                        tavily_diag["rejected_count"] += 1
+
+            except Exception as exc:
+                tavily_diag["failure_reason"] = f"{type(exc).__name__}: {str(exc)}"
+                logger.debug("tavily news failed ticker=%s error=%s", symbol, exc)
 
         return _finalize()
 
     # ── Fundamentals ────────────────────────────────────────────────────────────
 
     def get_fundamentals(self, ticker: str) -> dict[str, Any]:
-        """Return fundamentals using best available provider.
-
-        Chain: FMP -> EODHD -> yfinance -> demo
-        """
+        """Return fundamentals using unified FinancialStatementService snapshot."""
         symbol = ticker.upper().strip()
-
-        # 1. FMP
+        from tradingagents.services.financial_statement_service import FinancialStatementService
+        service = FinancialStatementService()
         try:
-            from tradingagents.providers.fmp import get_fmp_fundamentals
-            result = get_fmp_fundamentals(symbol)
-            if result and result.get("pe_ratio") is not None:
-                logger.debug("fundamentals via fmp ticker=%s", symbol)
-                return result
+            result = service.get_financial_snapshot(symbol)
+            # Flatten latest_metrics for backward compatibility
+            if "latest_metrics" in result:
+                for k, val in result["latest_metrics"].items():
+                    if isinstance(val, dict) and "value" in val:
+                        result[k] = val["value"]
+            result["source"] = "multi-provider"
+            logger.debug("fundamentals via FinancialStatementService snapshot ticker=%s", symbol)
+            return result
         except Exception as exc:
-            logger.debug("fmp_fundamentals failed ticker=%s error=%s", symbol, exc)
-
-        # 2. EODHD
-        try:
-            from tradingagents.providers.eodhd import get_eodhd_fundamentals
-            result = get_eodhd_fundamentals(symbol)
-            if result and (result.get("pe_ratio") is not None or result.get("market_cap")):
-                logger.debug("fundamentals via eodhd ticker=%s", symbol)
-                return result
-        except Exception as exc:
-            logger.debug("eodhd_fundamentals failed ticker=%s error=%s", symbol, exc)
-
-        # 3. yfinance
-        try:
-            from tradingagents.providers.fundamentals import get_fundamentals
-            result = get_fundamentals(symbol)
-            if result:
-                logger.debug("fundamentals via yfinance ticker=%s", symbol)
-                return result
-        except Exception as exc:
-            logger.debug("yfinance_fundamentals failed ticker=%s error=%s", symbol, exc)
-
-        # 4. Graceful empty
-        logger.warning("all fundamentals providers failed ticker=%s", symbol)
-        return {
-            "ticker": symbol,
-            "source": "unavailable",
-            "warnings": [f"fundamentals_all_providers_failed: {symbol}"],
-        }
+            logger.debug("FinancialStatementService get_financial_snapshot failed in router for %s: %s", symbol, exc)
+            return {
+                "ticker": symbol,
+                "company_name": f"{symbol} Corporation",
+                "currency": "USD",
+                "statements": {},
+                "latest_metrics": {},
+                "warnings": [f"snapshot_failed: {str(exc)}"],
+                "data_quality": {"overall": "insufficient", "providers_used": [], "missing_fields": [], "warnings": [], "audit_notes": []},
+                "not_investment_advice": True,
+                "source": "failed",
+            }
 
     # ── Macro ───────────────────────────────────────────────────────────────────
 
@@ -327,8 +393,14 @@ class ProviderRouter:
             has_finnhub, has_fred, has_alpha_vantage,
             has_anthropic, has_openai,
         )
+        try:
+            import yfinance
+            yf_installed = True
+        except ImportError:
+            yf_installed = False
+
         return [
-            {"name": "yfinance", "configured": True, "purpose": "quotes, profiles, fundamentals, news (free, no key)"},
+            {"name": "yfinance", "configured": yf_installed, "purpose": "quotes, profiles, fundamentals, news (free, no key)"},
             {"name": "Financial Modeling Prep", "configured": has_fmp(), "purpose": "quotes, profiles, fundamentals, news"},
             {"name": "Twelve Data", "configured": has_twelve_data(), "purpose": "real-time quotes"},
             {"name": "EODHD", "configured": has_eodhd(), "purpose": "quotes, fundamentals"},

@@ -72,6 +72,47 @@ _SYMBOL_SKIP = {
     "US",
 }
 
+# ---------------------------------------------------------------------------
+# Source classification constants (Task 3)
+# ---------------------------------------------------------------------------
+
+# URL patterns that NEVER qualify as news catalysts
+_BANNED_URL_PATTERNS = [
+    re.compile(r"finance\.yahoo\.com/quote/", re.IGNORECASE),
+    re.compile(r"robinhood\.com", re.IGNORECASE),
+    re.compile(r"cnbc\.com/quotes/", re.IGNORECASE),
+    re.compile(r"nasdaq\.com/market-activity/", re.IGNORECASE),
+    re.compile(r"stocktwits\.com", re.IGNORECASE),
+    re.compile(r"youtube\.com", re.IGNORECASE),
+    re.compile(r"perplexity\.ai/finance", re.IGNORECASE),
+    re.compile(r"/(?:quotes?|symbol|ticker|equities)\b", re.IGNORECASE),
+    re.compile(r"/investing/stock/", re.IGNORECASE),
+]
+
+# Title patterns for generic reference material (not news catalysts)
+_GENERIC_TITLE_PATTERNS = [
+    re.compile(r"Stock Price,?\s*Quote,?\s*(?:and\s+)?News", re.IGNORECASE),
+    re.compile(r"Latest Stock News\s+(?:&|and)\s+Headlines", re.IGNORECASE),
+    re.compile(r"Class\s+[A-C]\s+Common Stock", re.IGNORECASE),
+    re.compile(r"Should You Buy", re.IGNORECASE),
+    re.compile(r"^[A-Z]{1,5}\s*[-–]\s*Stock Price", re.IGNORECASE),
+]
+
+# Domain-to-category mapping for source classification
+_SOURCE_CATEGORY_MAP: list[tuple[re.Pattern[str], str]] = [
+    (re.compile(r"sec\.gov", re.IGNORECASE), "filing"),
+    (re.compile(r"edgar", re.IGNORECASE), "filing"),
+    (re.compile(r"youtube\.com", re.IGNORECASE), "video"),
+    (re.compile(r"stocktwits\.com", re.IGNORECASE), "social"),
+    (re.compile(r"reddit\.com", re.IGNORECASE), "social"),
+    (re.compile(r"twitter\.com", re.IGNORECASE), "social"),
+    (re.compile(r"x\.com/", re.IGNORECASE), "social"),
+    (re.compile(r"finance\.yahoo\.com/quote/", re.IGNORECASE), "quote_page"),
+    (re.compile(r"cnbc\.com/quotes/", re.IGNORECASE), "quote_page"),
+    (re.compile(r"nasdaq\.com/market-activity/", re.IGNORECASE), "market_data"),
+    (re.compile(r"robinhood\.com", re.IGNORECASE), "market_data"),
+]
+
 
 def is_relevant_news(item: dict[str, Any], ticker: str, company_name: str = "", question: str = "") -> bool:
     """Return True when a news item has a strong ticker/company relevance signal."""
@@ -135,12 +176,23 @@ def score_news_relevance(
     if _question_overlap(question, title, summary):
         score += 2
         reasons.append("question_keyword_overlap")
-    if _published_within(item, days=3):
+    if _published_within(item, days=7):
         score += 2
         reasons.append("recent")
     if any(src in source.lower() for src in _TRUSTED_SOURCES):
         score += 1
         reasons.append("trusted_source")
+
+    # --- Task 3: Penalize non-catalyst sources ---
+    if _is_banned_url(url):
+        score -= 25
+        reasons.append("banned_url_pattern")
+    if _is_generic_title(title):
+        score -= 25
+        reasons.append("generic_reference_title")
+    if _is_social_feed(url):
+        score -= 8
+        reasons.append("social_feed")
 
     if _is_etf_or_fund_article(title, summary) and not _question_allows_etf(question):
         score -= 8
@@ -154,6 +206,117 @@ def score_news_relevance(
     if not strong:
         return 0, ["no_strong_ticker_or_company_signal"]
     return max(0, score), reasons
+
+
+def classify_source_item(
+    item: dict[str, Any],
+    ticker: str,
+    company_name: str = "",
+    question: str = "",
+) -> dict[str, Any]:
+    """Classify a source item with category, catalyst status, and relevance score.
+
+    Returns a dict with:
+        source_category: str  -- article, quote_page, company_page, social, video,
+                                 generic_search_result, filing, market_data, reference
+        is_news_catalyst: bool -- True only for genuine editorial articles
+        relevance_score: int
+        relevance_reasons: list[str]
+        is_reference_only: bool
+    """
+    url = _text(item.get("url"))
+    title = _text(item.get("title") or item.get("headline"))
+
+    # Determine source category from URL
+    source_category = "article"  # default
+    for pattern, category in _SOURCE_CATEGORY_MAP:
+        if pattern.search(url):
+            source_category = category
+            break
+
+    # Special rule for Tavily quote pages: classify as reference instead of quote_page
+    if source_category == "quote_page" and (item.get("provider") == "tavily" or item.get("source") == "tavily"):
+        source_category = "reference"
+
+    # Check for generic title → reference
+    is_generic = _is_generic_title(title)
+    if is_generic and source_category == "article":
+        source_category = "reference"
+
+    # Determine catalyst status
+    is_news_catalyst = source_category == "article" and not is_generic
+    if _is_banned_url(url):
+        is_news_catalyst = False
+
+    # Compute relevance score using the weighted matrix
+    score, reasons = _score_with_weights(item, ticker, company_name, question)
+
+    # Determine if it is a quote page URL (even if mapped to reference)
+    is_quote_page = source_category == "quote_page" or any(
+        pattern.search(url) for pattern, category in _SOURCE_CATEGORY_MAP if category == "quote_page"
+    )
+
+    # Apply category-based penalties
+    if is_quote_page:
+        score -= 25
+        reasons.append("quote_page_penalty")
+    elif source_category in {"social"}:
+        score -= 8
+        reasons.append("social_feed_penalty")
+    elif source_category == "filing":
+        score += 3
+        reasons.append("sec_ir_portal_bonus")
+
+    return {
+        "source_category": source_category,
+        "is_news_catalyst": is_news_catalyst,
+        "relevance_score": max(0, score),
+        "relevance_reasons": reasons,
+        "is_reference_only": source_category in {"reference", "quote_page", "market_data", "video"},
+    }
+
+
+def _score_with_weights(
+    item: dict[str, Any],
+    ticker: str,
+    company_name: str = "",
+    question: str = "",
+) -> tuple[int, list[str]]:
+    """Score using the Task 3 weight matrix."""
+    symbol = ticker.upper().strip()
+    title = _text(item.get("title") or item.get("headline"))
+    summary = _text(item.get("summary") or item.get("snippet") or item.get("description") or item.get("content"))
+    url = _text(item.get("url"))
+    source = _text(item.get("source") or item.get("provider") or item.get("publisher"))
+    hay_title = title.lower()
+    hay_summary = summary.lower()
+    company_tokens = _company_tokens(company_name)
+    ticker_re = re.compile(rf"(?<![A-Za-z0-9]){re.escape(symbol)}(?![A-Za-z0-9])", re.IGNORECASE)
+
+    score = 0
+    reasons: list[str] = []
+
+    # Positive signals
+    if ticker_re.search(title):
+        score += 5
+        reasons.append("ticker_in_title")
+    if any(_token_in_text(token, hay_title) for token in company_tokens):
+        score += 5
+        reasons.append("company_in_title")
+    if ticker_re.search(summary) or any(_token_in_text(token, hay_summary) for token in company_tokens):
+        score += 3
+        reasons.append("ticker_company_in_snippet")
+    if _question_overlap(question, title, summary):
+        score += 2
+        reasons.append("question_overlap")
+    if _published_within(item, days=7):
+        score += 2
+        reasons.append("fresh_under_7d")
+    if any(src in source.lower() for src in _TRUSTED_SOURCES):
+        score += 2
+        reasons.append("trusted_domain")
+
+    return score, reasons
 
 
 def rank_relevant_news(
@@ -179,6 +342,10 @@ def rank_relevant_news(
     scored.sort(key=lambda pair: pair[0], reverse=True)
     return [item for _score, item in scored[:limit]]
 
+
+# ---------------------------------------------------------------------------
+# Private helpers
+# ---------------------------------------------------------------------------
 
 def _company_tokens(company_name: str) -> list[str]:
     tokens = re.findall(r"[A-Za-z0-9]+", company_name.lower())
@@ -261,6 +428,22 @@ def _unrelated_symbols(title: str, summary: str, ticker: str) -> list[str]:
         if match != ticker and match not in _SYMBOL_SKIP
     }
     return sorted(symbols)
+
+
+def _is_banned_url(url: str) -> bool:
+    """Return True if the URL matches any banned pattern."""
+    return any(p.search(url) for p in _BANNED_URL_PATTERNS)
+
+
+def _is_generic_title(title: str) -> bool:
+    """Return True if the title matches a generic reference pattern."""
+    return any(p.search(title) for p in _GENERIC_TITLE_PATTERNS)
+
+
+def _is_social_feed(url: str) -> bool:
+    """Return True if the URL is a social media feed."""
+    lower = url.lower()
+    return any(domain in lower for domain in ("stocktwits.com", "reddit.com", "twitter.com", "x.com/"))
 
 
 def _token_in_text(token: str, text: str) -> bool:

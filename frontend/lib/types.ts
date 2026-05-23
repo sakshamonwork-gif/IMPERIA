@@ -300,4 +300,21 @@ export interface WatchlistResponse {
 
 // ─── Chat API union ───────────────────────────────────────────────────────────
 
-export type ChatResponse = FastAnswerResponse | DeepResearchResponse;
+export interface FallbackResponse {
+  mode: "fallback";
+  ticker: string | null;
+  company_name?: string;
+  question?: string;
+  answer: string;
+  key_takeaways: string[];
+  what_to_verify: string[];
+  data_gaps: string[];
+  risks: string[];
+  follow_up_questions: string[];
+  warnings: string[];
+  citations: Citation[];
+  data_quality: DataQuality;
+  not_investment_advice: true;
+}
+
+export type ChatResponse = FastAnswerResponse | DeepResearchResponse | FallbackResponse;
