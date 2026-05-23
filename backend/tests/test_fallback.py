@@ -17,6 +17,12 @@ def fallback_svc():
     return FallbackService()
 
 
+@pytest.fixture(autouse=True)
+def mock_no_llm():
+    with patch("tradingagents.infra.llm.llm_client.get_llm_client", return_value=None):
+        yield
+
+
 @pytest.fixture
 def fast_svc():
     return FastAnswerService()

@@ -19,6 +19,7 @@ from typing import Any
 logger = logging.getLogger(__name__)
 
 _DEEPSEEK_BASE = "https://api.deepseek.com"
+DEEPSEEK_RUNTIME_MODEL = "deepseek-v4-pro"
 
 
 class LLMClient:
@@ -254,7 +255,6 @@ def get_llm_client() -> LLMClient:
     """
     from tradingagents.infra.config import (
         get_deepseek_api_key,
-        get_deepseek_model,
         has_deepseek,
         has_anthropic,
         has_openai,
@@ -264,9 +264,7 @@ def get_llm_client() -> LLMClient:
     generic_provider = os.getenv("LLM_PROVIDER")
     if generic_key and generic_provider:
         provider = generic_provider.strip().lower()
-        model = os.getenv("LLM_MODEL") or (
-            get_deepseek_model() if provider == "deepseek" else "gpt-4o-mini"
-        )
+        model = DEEPSEEK_RUNTIME_MODEL if provider == "deepseek" else os.getenv("LLM_MODEL", "gpt-4o-mini")
         base_url = os.getenv("LLM_BASE_URL")
         if provider == "deepseek" and not base_url:
             base_url = _DEEPSEEK_BASE
@@ -280,7 +278,7 @@ def get_llm_client() -> LLMClient:
 
     if has_deepseek():
         key = get_deepseek_api_key()
-        model = get_deepseek_model()
+        model = DEEPSEEK_RUNTIME_MODEL
         logger.debug("llm_client using deepseek model=%s", model)
         return LLMClient(
             provider="deepseek",

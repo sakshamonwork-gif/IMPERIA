@@ -180,12 +180,12 @@ class TestGetters:
 
         assert get_deepseek_fast_model() == "deepseek-v4-pro"
 
-    def test_get_deepseek_model_uses_env_var(self, monkeypatch):
+    def test_get_deepseek_model_ignores_env_override(self, monkeypatch):
         monkeypatch.setenv("DEEPSEEK_MODEL", "my-custom-model")
 
         from tradingagents.infra.config import get_deepseek_model
 
-        assert get_deepseek_model() == "my-custom-model"
+        assert get_deepseek_model() == "deepseek-v4-pro"
 
     def test_get_fmp_api_key_returns_none_when_unset(self, monkeypatch):
         monkeypatch.delenv("FINANCIAL_MODELING_PREP_API_KEY", raising=False)

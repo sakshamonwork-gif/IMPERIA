@@ -451,6 +451,7 @@ _ENGLISH_STOPWORDS = frozenset({
     "POINT", "RIGHT", "SHALL", "SINCE", "THEIR", "THERE", "THESE",
     "THING", "THREE", "UNDER", "WANT", "WHERE", "WHICH", "WHILE",
     "WORLD", "WOULD", "NEVER", "STILL", "SHOULD", "BEFORE",
+    "WAR", "OIL", "SEC", "GDP", "CPI", "AI", "FED", "ETF", "IPO",
 })
 
 _TICKER_EXTRACT_RE = re.compile(r"\b([A-Z]{1,5})\b")

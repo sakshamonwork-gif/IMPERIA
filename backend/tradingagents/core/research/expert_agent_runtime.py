@@ -27,6 +27,7 @@ from datetime import datetime, timezone
 from typing import Any, Callable
 
 from tradingagents.schemas.research import EvidenceBundle
+from tradingagents.core.audit.answer_quality_gate import evaluate_answer_quality
 from tradingagents.core.agents.adapters import adapt_agent_output
 from tradingagents.core.agents.evidence_packets import (
     build_balanced_thesis_packet,
@@ -557,6 +558,121 @@ def _llm_fallback(
     return spec.output_schema.model_validate(result).model_dump()
 
 
+def _quality_gate_research_synthesizer(
+    *,
+    result: dict[str, Any],
+    bundle_dict: dict[str, Any],
+    upstream: dict[str, dict[str, Any]],
+    base_bundle: EvidenceBundle,
+    spec: AgentSpec,
+) -> dict[str, Any]:
+    """Run deterministic quality gate and optionally regenerate final report once."""
+    allowed_ids = {str(c.get("id") or c.get("citation_id")) for c in bundle_dict.get("citations", []) if c}
+    evidence_types = {str(item.source_type) for item in base_bundle.evidence}
+    gate = evaluate_answer_quality(
+        final_answer=result,
+        allowed_citation_ids={cid for cid in allowed_ids if cid},
+        evidence_source_types=evidence_types,
+    )
+    if gate.passed:
+        return result
+
+    gated = dict(result)
+    warnings = list(gated.get("warnings", []))
+    warnings.extend(gate.warning_codes())
+    gated["warnings"] = sorted({w for w in warnings if w})
+
+    if not _is_llm_configured():
+        return gated
+
+    try:
+        from tradingagents.infra.llm.llm_client import get_llm_client
+
+        client = get_llm_client()
+    except Exception:
+        return gated
+
+    packet = _build_agent_packet("research_synthesizer", bundle_dict, upstream)
+    packet = _merge_agent_evidence(
+        packet,
+        _build_agent_specific_evidence("research_synthesizer", bundle_dict, base_bundle),
+    )
+
+    try:
+        llm_json = client.complete_json(
+            system_prompt=(
+                f"{system_prompt_for_agent('research_synthesizer')}\n\n"
+                "The deterministic AnswerQualityGate rejected the prior draft. "
+                "Regenerate the final report so every issue is fixed. "
+                "Keep the answer concise, cite only allowed citation IDs, disclose missing evidence, "
+                "and keep not_investment_advice=true."
+            ),
+            user_payload={
+                "agent_id": "research_synthesizer",
+                "task": spec.task,
+                "prompt_version": spec.prompt_version,
+                "evidence_packet": packet,
+                "prior_final_report": gated,
+                "quality_gate": gate.model_dump(),
+                "schema": spec.output_schema.model_json_schema(),
+                "return_json_only": True,
+            },
+            max_tokens=_max_tokens_for_agent("research_synthesizer", client),
+            temperature=0.1,
+        )
+    except Exception:
+        gated["warnings"] = sorted(set(gated.get("warnings", []) + ["quality_gate_regeneration_failed:request_failed"]))
+        return gated
+
+    if not isinstance(llm_json, dict) or llm_json.get("__llm_error__"):
+        reason = str(llm_json.get("__llm_error__", "malformed_json")) if isinstance(llm_json, dict) else "malformed_json"
+        gated["warnings"] = sorted(set(gated.get("warnings", []) + [f"quality_gate_regeneration_failed:{reason}"]))
+        return gated
+
+    candidate = {
+        **result,
+        **llm_json,
+        "agent_id": "research_synthesizer",
+        "agent_name": spec.agent_name,
+        "task": spec.task,
+        "status": "completed",
+        "reasoning_mode": "llm_reasoned",
+        "not_investment_advice": True,
+        "llm": {
+            "used": True,
+            "provider": getattr(client, "provider", None),
+            "model": getattr(client, "model", None),
+            "prompt_version": spec.prompt_version,
+            "fallback_reason": None,
+        },
+        "guardrails": {"passed": True, "violations": []},
+    }
+    try:
+        validated = spec.output_schema.model_validate(candidate).model_dump()
+    except Exception:
+        gated["warnings"] = sorted(set(gated.get("warnings", []) + ["quality_gate_regeneration_failed:schema_validation_failed"]))
+        return gated
+
+    citation_violations = validate_agent_citations(
+        agent_id="research_synthesizer",
+        output=validated,
+        allowed_citation_ids=_allowed_citation_ids(packet, upstream, include_upstream=True),
+        require_material_claim_citations=spec.requires_claim_citations,
+    )
+    guardrail_violations = validate_no_investment_advice(validated)
+    regenerated_gate = evaluate_answer_quality(
+        final_answer=validated,
+        allowed_citation_ids={cid for cid in allowed_ids if cid},
+        evidence_source_types=evidence_types,
+    )
+    if citation_violations or guardrail_violations or not regenerated_gate.passed:
+        gated["warnings"] = sorted(set(gated.get("warnings", []) + ["quality_gate_regeneration_failed:validation_failed"]))
+        return gated
+
+    validated["warnings"] = sorted(set(validated.get("warnings", []) + ["quality_gate_regenerated_final_report"]))
+    return validated
+
+
 class ExpertAgentRuntime:
     """Orchestrates the 14-agent Deep Search pipeline.
 
@@ -633,7 +749,8 @@ class ExpertAgentRuntime:
             _emit("agent_started", agent_id=agent_id, status="running", message=f"Starting {agent_id}.")
             try:
                 agent_fn = AGENT_FUNCTIONS[agent_id]
-                deterministic = agent_fn(bundle_dict, raw_outputs)
+                deterministic_upstream = outputs if agent_id == "evidence_auditor" else raw_outputs
+                deterministic = agent_fn(bundle_dict, deterministic_upstream)
                 raw_outputs[agent_id] = deterministic
                 spec = AGENT_SPECS[agent_id]
                 result = _apply_agent_reasoning(
@@ -644,6 +761,14 @@ class ExpertAgentRuntime:
                     upstream=outputs,
                     spec=spec,
                 )
+                if agent_id == "research_synthesizer":
+                    result = _quality_gate_research_synthesizer(
+                        result=result,
+                        bundle_dict=bundle_dict,
+                        upstream=outputs,
+                        base_bundle=evidence_bundle,
+                        spec=spec,
+                    )
                 # Extract and clean trace metadata from result
                 trace_refinement_attempted = result.pop("_trace_refinement_attempted", False)
                 trace_llm_provider = result.pop("_trace_llm_provider", None)

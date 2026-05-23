@@ -14,27 +14,27 @@ const SOURCE_TYPE_LABELS: Record<string, string> = {
   news: "News Article",
   market: "Market Data",
   profile: "Company Info",
-  fundamentals: "Fundamentals",
+  fundamentals: "Financial Statement",
   macro: "Macro Data",
   sec_filing: "SEC Filing",
   filings: "SEC Filing",
-  sentiment: "Sentiment",
+  sentiment: "Sentiment Data",
   insider: "Insider Data",
-  earnings: "Earnings",
+  earnings: "Earnings Report",
 };
 
 // Group source_type into sections
 const SOURCE_GROUPS: Record<string, string> = {
   news: "News & Analysis",
-  market: "Reference Data",
-  profile: "Reference Data",
-  fundamentals: "Reference Data",
-  macro: "Reference Data",
-  sentiment: "Reference Data",
-  insider: "Reference Data",
-  earnings: "Reference Data",
+  market: "Market Data",
+  profile: "Company Info",
+  fundamentals: "Financial Statements",
+  earnings: "Financial Statements",
   sec_filing: "Regulatory Filings",
   filings: "Regulatory Filings",
+  macro: "Macro Data",
+  sentiment: "Market Data",
+  insider: "Company Info",
 };
 
 // Badge colors per source type group
@@ -42,12 +42,12 @@ const BADGE_COLORS: Record<string, string> = {
   "News Article": "bg-blue-900/40 text-blue-300 border-blue-800",
   "Market Data": "bg-zinc-800 text-zinc-300 border-zinc-700",
   "Company Info": "bg-zinc-800 text-zinc-300 border-zinc-700",
-  Fundamentals: "bg-zinc-800 text-zinc-300 border-zinc-700",
+  "Financial Statement": "bg-zinc-800 text-zinc-300 border-zinc-700",
   "Macro Data": "bg-zinc-800 text-zinc-300 border-zinc-700",
   "SEC Filing": "bg-amber-900/40 text-amber-300 border-amber-800",
-  Sentiment: "bg-zinc-800 text-zinc-300 border-zinc-700",
+  "Sentiment Data": "bg-zinc-800 text-zinc-300 border-zinc-700",
   "Insider Data": "bg-zinc-800 text-zinc-300 border-zinc-700",
-  Earnings: "bg-zinc-800 text-zinc-300 border-zinc-700",
+  "Earnings Report": "bg-zinc-800 text-zinc-300 border-zinc-700",
   Reference: "bg-zinc-800/60 text-zinc-400 border-zinc-700",
 };
 
@@ -80,13 +80,20 @@ export default function CitationList({ citations, className = "" }: CitationList
   // Group citations by section
   const groups: Record<string, Citation[]> = {};
   for (const cit of displayCitations) {
-    const group = SOURCE_GROUPS[cit.source_type] ?? "Reference Data";
+    const group = SOURCE_GROUPS[cit.source_type] ?? "Market Data";
     if (!groups[group]) groups[group] = [];
     groups[group].push(cit);
   }
 
   // Section order
-  const sectionOrder = ["News & Analysis", "Regulatory Filings", "Reference Data"];
+  const sectionOrder = [
+    "News & Analysis",
+    "Regulatory Filings",
+    "Company Info",
+    "Financial Statements",
+    "Market Data",
+    "Macro Data",
+  ];
   const orderedSections = sectionOrder.filter((s) => groups[s]?.length);
 
   // Default: show top 8
@@ -125,11 +132,28 @@ export default function CitationList({ citations, className = "" }: CitationList
                 const label = getLabel(cit);
                 const badgeColor = BADGE_COLORS[label] ?? BADGE_COLORS["Reference"];
                 const displayLabel = cleanText(cit.label);
-                const displayTitle = displayLabel || cit.provider || cit.source_type || "Source";
+                
+                const provider = cit.provider || "provider";
+                let finalTitle = displayLabel;
+                const isHexTitle = HEX_ID_RE.test(finalTitle || "");
+                
+                if (!finalTitle || isHexTitle || finalTitle.toLowerCase() === provider.toLowerCase()) {
+                  if (cit.source_type === "market" || cit.source_type === "quote") {
+                    finalTitle = `Quote data from ${provider}`;
+                  } else if (cit.source_type === "profile") {
+                    finalTitle = `Company profile from ${provider}`;
+                  } else if (cit.source_type === "fundamentals") {
+                    finalTitle = `Financial statements from ${provider}`;
+                  } else if (cit.source_type === "earnings") {
+                    finalTitle = `Earnings details from ${provider}`;
+                  } else if (cit.source_type === "sentiment") {
+                    finalTitle = `Sentiment signals from ${provider}`;
+                  } else {
+                    finalTitle = `Market data from ${provider}`;
+                  }
+                }
 
-                // Don't show raw hex IDs as titles
-                const isHexTitle = HEX_ID_RE.test(displayTitle);
-                const finalTitle = isHexTitle ? (cit.provider || label) : displayTitle;
+                const showProvider = provider && !finalTitle.toLowerCase().includes(provider.toLowerCase());
 
                 return (
                   <li key={cit.id ?? cit.citation_id ?? `${sectionName}-${i}`} className="flex items-start gap-2">
@@ -142,9 +166,9 @@ export default function CitationList({ citations, className = "" }: CitationList
                         <span className="text-xs font-medium text-zinc-300 truncate">
                           {finalTitle}
                         </span>
-                        {cit.provider && !isHexTitle && (
+                        {showProvider && (
                           <span className="text-[11px] text-zinc-600 shrink-0">
-                            {cit.provider}
+                            {provider}
                           </span>
                         )}
                         {cit.published_at && (

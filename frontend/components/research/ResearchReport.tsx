@@ -41,7 +41,7 @@ export default function ResearchReport({ report }: ResearchReportProps) {
       <section className="rounded-xl border border-indigo-900/60 bg-indigo-950/20 p-6 space-y-4">
         <div className="flex items-center gap-2">
           <span className="text-xs font-semibold text-indigo-400 uppercase tracking-wider">
-            Final Research Report
+            Research Brief
           </span>
           <span className="text-xs text-zinc-600">&#8226; {report.ticker}</span>
         </div>
@@ -64,7 +64,7 @@ export default function ResearchReport({ report }: ResearchReportProps) {
 
         {report.key_drivers?.length ? (
           <div className="border-t border-zinc-800 pt-4 space-y-2">
-            <h3 className="text-sm font-semibold text-zinc-200">Main Drivers</h3>
+            <h3 className="text-sm font-semibold text-zinc-200">Drivers</h3>
             <ul className="space-y-1.5">
               {report.key_drivers.slice(0, 5).map((driver, i) => (
                 <li key={i} className="text-sm text-zinc-300">
@@ -101,7 +101,7 @@ export default function ResearchReport({ report }: ResearchReportProps) {
       {report.what_to_watch_next?.length > 0 && (
         <div className="space-y-2">
           <h4 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
-            What to watch next
+            What to Watch
           </h4>
           <ul className="space-y-1.5">
             {report.what_to_watch_next.map((w, i) => (

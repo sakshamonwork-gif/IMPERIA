@@ -29,6 +29,7 @@ def get_news(ticker: str, *, limit: int = 10) -> list[dict[str, Any]]:
         for item in raw_news[:limit]:
             items.append({
                 "title": item.get("title", ""),
+                "headline": item.get("title", ""),
                 "url": item.get("link"),
                 "source": item.get("publisher", "yfinance"),
                 "provider": "yfinance",

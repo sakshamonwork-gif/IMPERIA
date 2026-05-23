@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import type { Scenario } from "@/lib/types";
 
 interface ScenarioCardsProps {
@@ -49,7 +48,6 @@ function cleanText(text: string | undefined | null): string {
 }
 
 function ScenarioCard({ scenario, variant }: ScenarioCardProps) {
-  const [inspectorOpen, setInspectorOpen] = useState(false);
   const s = VARIANT_STYLES[variant];
   const summary = cleanText(scenario.summary || scenario.thesis);
   const drivers = (scenario.drivers?.length ? scenario.drivers : scenario.key_factors ?? [])
@@ -57,9 +55,6 @@ function ScenarioCard({ scenario, variant }: ScenarioCardProps) {
     .filter(Boolean);
   const citations = (scenario.citations?.length ? scenario.citations : scenario.citation_ids ?? [])
     .filter((c) => !HEX_ONLY_RE.test(c));
-  // Keep raw citation IDs only for inspector section
-  const rawCitationIds = scenario.citation_ids ?? [];
-  const hasRawIds = rawCitationIds.length > 0;
 
   return (
     <div className={`rounded-lg border ${s.border} bg-zinc-900/50 p-4 space-y-2`}>
@@ -92,28 +87,6 @@ function ScenarioCard({ scenario, variant }: ScenarioCardProps) {
             </span>
           ))}
         </div>
-      )}
-      {/* Inspector section for raw citation IDs */}
-      {hasRawIds && (
-        <details
-          className="mt-1"
-          open={inspectorOpen}
-          onToggle={(e) => setInspectorOpen((e.target as HTMLDetailsElement).open)}
-        >
-          <summary className="text-[10px] text-zinc-600 cursor-pointer hover:text-zinc-400 transition-colors">
-            {inspectorOpen ? "Hide" : "Show"} citation IDs ({rawCitationIds.length})
-          </summary>
-          <div className="flex flex-wrap gap-1 pt-1">
-            {rawCitationIds.map((id) => (
-              <span
-                key={id}
-                className="text-[10px] text-zinc-600 bg-zinc-900 border border-zinc-800 rounded px-1 py-0.5 font-mono"
-              >
-                {id}
-              </span>
-            ))}
-          </div>
-        </details>
       )}
     </div>
   );

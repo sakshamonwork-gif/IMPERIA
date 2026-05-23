@@ -31,7 +31,7 @@ export default function MovementDrivers({ drivers, className = "" }: MovementDri
   return (
     <div className={`space-y-2 ${className}`}>
       <h4 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
-        Why it moved
+        Drivers
       </h4>
       <ul className="space-y-2">
         {drivers.map((d, i) => {

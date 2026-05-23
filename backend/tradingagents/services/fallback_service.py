@@ -152,20 +152,23 @@ class FallbackService:
             fabrication_risk="low",
         )
 
-        return FallbackResponse(
-            ticker=ticker_str,
-            company_name=company_str,
-            question=question,
-            answer=answer,
-            key_takeaways=key_takeaways,
-            what_to_verify=what_to_verify,
-            data_gaps=data_gaps or [f"Missing {cat}" for cat in failed_categories],
-            risks=risks,
-            follow_up_questions=follow_ups,
-            warnings=warnings,
-            citations=[],
-            data_quality=data_quality,
-            not_investment_advice=True,
+        from tradingagents.utils.formatting import sanitize_response_output
+        return sanitize_response_output(
+            FallbackResponse(
+                ticker=ticker_str,
+                company_name=company_str,
+                question=question,
+                answer=answer,
+                key_takeaways=key_takeaways,
+                what_to_verify=what_to_verify,
+                data_gaps=data_gaps or [f"Missing {cat}" for cat in failed_categories],
+                risks=risks,
+                follow_up_questions=follow_ups,
+                warnings=warnings,
+                citations=[],
+                data_quality=data_quality,
+                not_investment_advice=True,
+            )
         )
 
     def _build_static_fallback(
@@ -211,24 +214,27 @@ class FallbackService:
             fabrication_risk="low",
         )
 
-        return FallbackResponse(
-            ticker=ticker,
-            company_name=company_name,
-            question=question,
-            answer=answer,
-            key_takeaways=key_takeaways,
-            what_to_verify=what_to_verify,
-            data_gaps=[f"Missing {cat} data" for cat in failed_categories] or ["All data providers failed"],
-            risks=["Live data feeds currently unavailable.", "Potential macro headwinds/sector rotation."],
-            follow_up_questions=[
-                f"What is the general business model of {company_label}?",
-                "How do interest rate cycles typically affect this sector?",
-                "What are the standard risk factors for companies in this industry?"
-            ],
-            warnings=warnings,
-            citations=[],
-            data_quality=data_quality,
-            not_investment_advice=True,
+        from tradingagents.utils.formatting import sanitize_response_output
+        return sanitize_response_output(
+            FallbackResponse(
+                ticker=ticker,
+                company_name=company_name,
+                question=question,
+                answer=answer,
+                key_takeaways=key_takeaways,
+                what_to_verify=what_to_verify,
+                data_gaps=[f"Missing {cat} data" for cat in failed_categories] or ["All data providers failed"],
+                risks=["Live data feeds currently unavailable.", "Potential macro headwinds/sector rotation."],
+                follow_up_questions=[
+                    f"What is the general business model of {company_label}?",
+                    "How do interest rate cycles typically affect this sector?",
+                    "What are the standard risk factors for companies in this industry?"
+                ],
+                warnings=warnings,
+                citations=[],
+                data_quality=data_quality,
+                not_investment_advice=True,
+            )
         )
 
     def _summarize_partial_context(self, context: dict[str, Any]) -> str:

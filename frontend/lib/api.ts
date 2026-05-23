@@ -94,7 +94,36 @@ export async function getResearchStream(
 // ─── Stock endpoints ──────────────────────────────────────────────────────────
 
 export async function getStockSummary(ticker: string): Promise<StockSummary> {
-  return apiFetch<StockSummary>(`/api/stock/${ticker}/summary`);
+  const res = await apiFetch<{
+    ticker: string;
+    quote?: {
+      price?: number;
+      change_pct?: number;
+      market_cap?: number;
+      exchange?: string;
+    };
+    profile?: {
+      name?: string;
+      company_name?: string;
+      exchange?: string;
+      sector?: string;
+      industry?: string;
+      market_cap?: number;
+    };
+    warnings?: string[];
+  }>(`/api/stock/${ticker}/summary`);
+  return {
+    ticker: res.ticker,
+    company_name: res.profile?.name || res.profile?.company_name || "",
+    exchange: res.profile?.exchange || res.quote?.exchange,
+    sector: res.profile?.sector,
+    industry: res.profile?.industry,
+    price: res.quote?.price,
+    change_pct: res.quote?.change_pct,
+    market_cap: res.quote?.market_cap || res.profile?.market_cap,
+    warnings: res.warnings,
+    not_investment_advice: true,
+  };
 }
 
 export async function getStockChart(
@@ -114,19 +143,85 @@ export async function getStockNews(
 export async function getStockFundamentals(
   ticker: string
 ): Promise<FundamentalsData> {
-  return apiFetch<FundamentalsData>(`/api/stock/${ticker}/fundamentals`);
+  const res = await apiFetch<{
+    ticker: string;
+    fundamentals?: {
+      revenue?: number;
+      net_income?: number;
+      eps?: number;
+      pe_ratio?: number;
+      pb_ratio?: number;
+      debt_to_equity?: number;
+      roe?: number;
+      gross_margin?: number;
+    };
+    warnings?: string[];
+  }>(`/api/stock/${ticker}/fundamentals`);
+  return {
+    ticker: res.ticker,
+    revenue: res.fundamentals?.revenue,
+    net_income: res.fundamentals?.net_income,
+    eps: res.fundamentals?.eps,
+    pe_ratio: res.fundamentals?.pe_ratio,
+    pb_ratio: res.fundamentals?.pb_ratio,
+    debt_to_equity: res.fundamentals?.debt_to_equity,
+    roe: res.fundamentals?.roe,
+    gross_margin: res.fundamentals?.gross_margin,
+    warnings: res.warnings,
+    not_investment_advice: true,
+  };
 }
 
 export async function getStockSentiment(
   ticker: string
 ): Promise<SentimentData> {
-  return apiFetch<SentimentData>(`/api/stock/${ticker}/sentiment`);
+  const res = await apiFetch<{
+    ticker: string;
+    sentiment?: {
+      overall_score?: number;
+      news_score?: number;
+      social_score?: number;
+      analyst_score?: number;
+    };
+    warnings?: string[];
+  }>(`/api/stock/${ticker}/sentiment`);
+  return {
+    ticker: res.ticker,
+    overall_score: res.sentiment?.overall_score,
+    news_score: res.sentiment?.news_score,
+    social_score: res.sentiment?.social_score,
+    analyst_score: res.sentiment?.analyst_score,
+    warnings: res.warnings,
+    not_investment_advice: true,
+  };
 }
 
 export async function getStockEarnings(
   ticker: string
 ): Promise<EarningsData> {
-  return apiFetch<EarningsData>(`/api/stock/${ticker}/earnings`);
+  const res = await apiFetch<{
+    ticker: string;
+    earnings?: {
+      next_earnings_date?: string;
+      last_eps_actual?: number;
+      last_eps_estimate?: number;
+      history?: Array<{
+        period: string;
+        eps_actual?: number;
+        eps_estimate?: number;
+      }>;
+    };
+    warnings?: string[];
+  }>(`/api/stock/${ticker}/earnings`);
+  return {
+    ticker: res.ticker,
+    next_earnings_date: res.earnings?.next_earnings_date,
+    last_eps_actual: res.earnings?.last_eps_actual,
+    last_eps_estimate: res.earnings?.last_eps_estimate,
+    history: res.earnings?.history,
+    warnings: res.warnings,
+    not_investment_advice: true,
+  };
 }
 
 export async function getStockFilings(

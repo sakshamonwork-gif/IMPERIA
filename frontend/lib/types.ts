@@ -188,6 +188,7 @@ export interface StockSummary {
 
 export interface NewsItem {
   headline: string;
+  title?: string;
   source?: string;
   published_at?: string;
   url?: string;

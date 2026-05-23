@@ -306,7 +306,7 @@ Key variables:
 |---|---|---|
 | `IMPERIA_DEMO_MODE` | `false` | Use deterministic fixtures (no live API calls) |
 | `DEEPSEEK_API_KEY` | -- | LLM refinement (priority 1) |
-| `DEEPSEEK_MODEL` | `deepseek-v4-pro` | Deep Search LLM model |
+| `DEEPSEEK_MODEL` | `deepseek-v4-pro` | Legacy variable; runtime DeepSeek calls stay pinned to `deepseek-v4-pro` |
 | `ANTHROPIC_API_KEY` | -- | LLM refinement (priority 2) |
 | `FINANCIAL_MODELING_PREP_API_KEY` | -- | Quotes, profiles, fundamentals, news |
 | `FMP_API_KEY` | -- | Alias for Financial Modeling Prep |
@@ -316,7 +316,7 @@ Key variables:
 | `NEWS_API_KEY` | -- | General news fallback |
 | `TAVILY_API_KEY` | -- | Web search enrichment |
 | `SEC_USER_AGENT` | `IMPERIA personal research app contact@example.com` | Required header identity for SEC EDGAR |
-| `IMPERIA_AGENT_LLM_REFINEMENT` | `all` | Controls LLM refinement scope |
+| `IMPERIA_AGENT_LLM_REFINEMENT` | `all_except_auditor` | Controls LLM refinement scope |
 | `IMPERIA_DEEPSEARCH_MAX_AGENT_OUTPUT_TOKENS` | `16000` | Agent LLM output token cap |
 | `IMPERIA_DEEPSEARCH_MAX_FINAL_OUTPUT_TOKENS` | `64000` | Final report LLM output token cap |
 | `IMPERIA_AGENT_LLM_SELECTED` | -- | Comma-separated agent IDs for selected mode |

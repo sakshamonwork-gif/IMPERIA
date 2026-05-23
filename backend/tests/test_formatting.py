@@ -173,3 +173,67 @@ class TestCleanSummary:
 
     def test_none(self) -> None:
         assert clean_summary(None) == ""
+
+
+class TestSanitizeResponseOutput:
+    def test_sanitize_response_output_citations_and_floats(self) -> None:
+        from tradingagents.utils.formatting import sanitize_response_output
+        from dataclasses import dataclass
+        
+        @dataclass
+        class MockResponse:
+            answer: str
+            key_takeaways: list[str]
+            risks: list[str]
+            warnings: list[str]
+
+        res = MockResponse(
+            answer="This is NVDA answer c_05a1dc0f1c71 with [c_05a1dc0f1c71] citation and long float -2.1761738218234052 and positive 215.329999923.",
+            key_takeaways=["takeaway [c_1] c_123456", "another takeaway -2.1761738218234052", "takeaway [c_1] c_123456"],
+            risks=["risk c_987654"],
+            warnings=["fast_selected_agents:price_action,news_event", "quality_gate:some_warn", "Normal warning"]
+        )
+        
+        sanitized = sanitize_response_output(res)
+        assert "c_05" not in sanitized.answer
+        assert "[c_05" not in sanitized.answer
+        assert "-2.18" in sanitized.answer
+        assert "215.33" in sanitized.answer
+        assert len(sanitized.key_takeaways) == 2  # deduplicated
+        assert sanitized.key_takeaways[0] == "takeaway"
+        assert sanitized.key_takeaways[1] == "another takeaway -2.18"
+        assert sanitized.risks == ["risk"]
+        # fast_selected_agents and quality_gate warnings removed
+        assert "Normal warning" in sanitized.warnings
+        assert not any("fast_selected_agents" in w for w in sanitized.warnings)
+        assert not any("quality_gate" in w for w in sanitized.warnings)
+
+    def test_quality_gate_rejects_diagnostics(self) -> None:
+        from tradingagents.core.audit.answer_quality_gate import evaluate_answer_quality
+        
+        # Test case: normal clean answer passes
+        clean_answer = {
+            "answer": "This is a clean answer.",
+            "key_takeaways": ["takeaway 1"],
+            "not_investment_advice": True,
+        }
+        res_clean = evaluate_answer_quality(
+            final_answer=clean_answer,
+            allowed_citation_ids={"c_1"},
+            evidence_source_types={"news"},
+        )
+        assert "internal_diagnostics_exposed" not in res_clean.violations
+
+        # Test case: answer with fast_selected_agents violation
+        dirty_answer = {
+            "answer": "This is a dirty answer. fast_selected_agents:price_action",
+            "key_takeaways": ["takeaway 1"],
+            "not_investment_advice": True,
+        }
+        res_dirty = evaluate_answer_quality(
+            final_answer=dirty_answer,
+            allowed_citation_ids={"c_1"},
+            evidence_source_types={"news"},
+        )
+        assert "internal_diagnostics_exposed" in res_dirty.violations
+

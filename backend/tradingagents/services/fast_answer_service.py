@@ -5,7 +5,8 @@ Fast Answer flow:
     -> ticker resolver
     -> query router
     -> fast evidence bundle    (EvidenceService.build_fast_evidence)
-    -> intent-specific synthesis (deterministic, no agent runtime)
+    -> selected intent-specific agents + final synthesis
+    -> deterministic quality gate and evidence audit
     -> FastAnswerResponse
 
 FastAnswerService must NEVER call ExpertAgentRuntime.
@@ -28,6 +29,7 @@ from tradingagents.schemas.research import (
     Scenario,
 )
 from tradingagents.services.evidence_service import EvidenceService
+from tradingagents.core.research.fast_agent_runtime import FastAgentResearch, run_fast_selected_agents
 from tradingagents.services.ticker_resolver_service import resolve_ticker
 from tradingagents.utils.formatting import (
     clean_summary,
@@ -36,6 +38,7 @@ from tradingagents.utils.formatting import (
     fmt_pct,
     fmt_price,
     magnitude_enum,
+    sanitize_response_output,
 )
 
 logger = logging.getLogger(__name__)
@@ -200,26 +203,36 @@ class FastAnswerService:
                     elif item.source_type == "market":
                         available_context["quote"] = item.data
 
-                return FallbackService().generate_fallback(
-                    question=question,
-                    ticker=ticker,
-                    company_name=company_name,
-                    intent=intent,
-                    failed_categories=failed_categories,
-                    available_context=available_context,
+                return sanitize_response_output(
+                    FallbackService().generate_fallback(
+                        question=question,
+                        ticker=ticker,
+                        company_name=company_name,
+                        intent=intent,
+                        failed_categories=failed_categories,
+                        available_context=available_context,
+                    )
                 )
 
-            return self._synthesize(plan, bundle)
+            agent_research = run_fast_selected_agents(
+                question=question,
+                intent=intent,
+                evidence_bundle=bundle,
+            )
+            response = self._synthesize(plan, bundle)
+            return sanitize_response_output(self._apply_agent_research_brief(response, agent_research))
 
         except Exception as exc:
             logger.error("Unexpected error in FastAnswerService.run: %s. Falling back.", exc, exc_info=True)
             from tradingagents.services.fallback_service import FallbackService
-            return FallbackService().generate_fallback(
-                question=question,
-                ticker=ticker,
-                company_name=company_name,
-                intent=intent,
-                failed_categories=["quote", "profile", "news"],
+            return sanitize_response_output(
+                FallbackService().generate_fallback(
+                    question=question,
+                    ticker=ticker,
+                    company_name=company_name,
+                    intent=intent,
+                    failed_categories=["quote", "profile", "news"],
+                )
             )
 
     def _synthesize(self, plan: QueryPlan, bundle: Any) -> FastAnswerResponse:
@@ -746,6 +759,168 @@ class FastAnswerService:
             data_quality=data_quality,
         )
 
+    def _apply_agent_research_brief(
+        self,
+        response: FastAnswerResponse,
+        agent_research: FastAgentResearch,
+    ) -> FastAnswerResponse:
+        """Overlay selected-agent final synthesis onto the FastAnswerResponse shape."""
+        final_report = agent_research.final_report or {}
+        audit_result = agent_research.audit_result or {}
+        if not final_report:
+            return response.model_copy(
+                update={"warnings": sorted(set(response.warnings + agent_research.warnings))}
+            )
+
+        fabricated = [str(cid) for cid in audit_result.get("fabricated_citation_ids", []) if cid]
+        advice_violations = [str(v) for v in audit_result.get("advice_language_violations", []) if v]
+        if fabricated or advice_violations:
+            warnings = sorted(
+                set(
+                    response.warnings
+                    + agent_research.warnings
+                    + ["fast_agent_synthesis_rejected_by_auditor"]
+                )
+            )
+            return response.model_copy(update={"warnings": warnings})
+
+        answer = (
+            final_report.get("direct_answer")
+            or final_report.get("executive_summary")
+            or final_report.get("summary")
+            or response.answer
+        )
+        answer = _ensure_research_only_footer(str(answer))
+
+        key_takeaways = _brief_takeaways(final_report, response.key_takeaways)
+        risks = _string_list(final_report.get("key_risks") or final_report.get("risks")) or response.risks
+        scenarios = _brief_scenarios(final_report, response.scenarios)
+        follow_ups = _string_list(final_report.get("follow_up_questions")) or response.follow_up_questions
+
+        warnings = sorted(
+            set(
+                response.warnings
+                + agent_research.warnings
+                + [
+                    f"fast_selected_agents:{','.join(agent_research.selected_agents)}",
+                ]
+            )
+        )
+
+        data_quality = response.data_quality.model_copy(
+            update={
+                "auditor_notes": sorted(
+                    set(
+                        response.data_quality.auditor_notes
+                        + [
+                            "Fast Answer used selected specialist agents plus deterministic evidence audit.",
+                            audit_result.get("summary", ""),
+                        ]
+                    )
+                    - {""}
+                ),
+                "provider_warnings": sorted(set(response.data_quality.provider_warnings + warnings[:3])),
+                "warnings": warnings[:5],
+                "citation_coverage": audit_result.get("citation_coverage", response.data_quality.citation_coverage),
+                "fabrication_risk": "low" if not fabricated else "high",
+            }
+        )
+
+        return response.model_copy(
+            update={
+                "answer": answer,
+                "key_takeaways": key_takeaways,
+                "risks": risks[:6],
+                "scenarios": scenarios,
+                "follow_up_questions": follow_ups[:5],
+                "warnings": warnings,
+                "data_quality": data_quality,
+            }
+        )
+
 
 def company_name_from_plan(plan: QueryPlan) -> str:
     return plan.company_name or ""
+
+
+def _ensure_research_only_footer(text: str) -> str:
+    lower = text.lower()
+    if "not investment advice" in lower or "research information only" in lower:
+        return text
+    return f"{text} This is research information only -- not investment advice."
+
+
+def _brief_takeaways(final_report: dict[str, Any], fallback: list[str]) -> list[str]:
+    takeaways: list[str] = []
+    for key in ("what_happened", "price_action", "fundamentals_context", "macro_context", "earnings_context", "filings_context"):
+        value = final_report.get(key)
+        if isinstance(value, str) and value.strip():
+            takeaways.append(clean_summary(value, max_len=220))
+    takeaways.extend(_string_list(final_report.get("key_drivers"))[:3])
+    takeaways.extend(_claim_texts(final_report.get("key_findings"))[:3])
+    result = [item for item in takeaways if item]
+    return list(dict.fromkeys(result or fallback))[:8]
+
+
+def _brief_scenarios(final_report: dict[str, Any], fallback: list[Scenario]) -> list[Scenario]:
+    scenarios: list[Scenario] = []
+    for label, key in (
+        ("Constructive case", "bull_case"),
+        ("Base case", "base_case"),
+        ("Cautious case", "bear_case"),
+    ):
+        scenario = _scenario_from_value(label, final_report.get(key))
+        if scenario:
+            scenarios.append(scenario)
+    return scenarios or fallback
+
+
+def _scenario_from_value(label: str, value: Any) -> Scenario | None:
+    if isinstance(value, str):
+        summary = clean_summary(value, max_len=260)
+        return Scenario(label=label, summary=summary, thesis=summary, key_factors=[], drivers=[], citations=[], citation_ids=[]) if summary else None
+    if not isinstance(value, dict):
+        return None
+    summary = clean_summary(
+        value.get("thesis_summary") or value.get("summary") or value.get("thesis") or "",
+        max_len=260,
+    )
+    factors = _claim_texts(value.get("supporting_claims") or value.get("supporting_evidence") or value.get("key_factors"))
+    citations = _string_list(value.get("citation_ids") or value.get("citations"))
+    return Scenario(
+        label=label,
+        summary=summary or label,
+        thesis=summary or label,
+        key_factors=factors[:4],
+        drivers=factors[:4],
+        citations=citations[:4],
+        citation_ids=citations[:4],
+    )
+
+
+def _claim_texts(items: Any) -> list[str]:
+    if not isinstance(items, list):
+        return []
+    result: list[str] = []
+    for item in items:
+        if isinstance(item, str):
+            result.append(clean_summary(item, max_len=220))
+        elif isinstance(item, dict):
+            text = item.get("claim") or item.get("summary") or item.get("description") or item.get("title")
+            if text:
+                result.append(clean_summary(str(text), max_len=220))
+    return [item for item in result if item]
+
+
+def _string_list(value: Any) -> list[str]:
+    if not isinstance(value, list):
+        return []
+    result: list[str] = []
+    for item in value:
+        if isinstance(item, str) and item.strip():
+            result.append(clean_summary(item, max_len=220))
+        elif isinstance(item, dict):
+            text = item.get("summary") or item.get("claim") or item.get("description") or item.get("title")
+            if text:
+                result.append(clean_summary(str(text), max_len=220))
+    return [item for item in result if item]

@@ -6,7 +6,6 @@ import RiskList from "@/components/common/RiskList";
 import ScenarioCards from "@/components/common/ScenarioCards";
 import MovementDrivers from "@/components/chat/MovementDrivers";
 import FollowUpQuestions from "@/components/chat/FollowUpQuestions";
-import { qualityBadgeColor } from "@/lib/utils";
 
 interface AnswerPanelProps {
   result: FastAnswerResponse | DeepResearchResponse | FallbackResponse;
@@ -25,6 +24,71 @@ function Section({
       <h3 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">{title}</h3>
       {children}
     </div>
+  );
+}
+
+function EvidenceMetrics({
+  quality,
+}: {
+  quality?: { providers_used?: string[]; citation_coverage?: number; overall?: string };
+}) {
+  if (!quality) return null;
+  const providers = quality.providers_used ?? [];
+  const coverage =
+    typeof quality.citation_coverage === "number"
+      ? `${Math.round(quality.citation_coverage * 100)}% citation coverage`
+      : null;
+
+  if (!providers.length && !coverage && !quality.overall) return null;
+
+  return (
+    <Section title="Key Metrics">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {quality.overall && (
+          <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500">Data Quality</p>
+            <p className="text-sm font-medium text-zinc-200">{quality.overall}</p>
+          </div>
+        )}
+        {coverage && (
+          <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500">Evidence</p>
+            <p className="text-sm font-medium text-zinc-200">{coverage}</p>
+          </div>
+        )}
+        {providers.length > 0 && (
+          <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2">
+            <p className="text-[11px] uppercase tracking-wider text-zinc-500">Providers</p>
+            <p className="truncate text-sm font-medium text-zinc-200">{providers.slice(0, 4).join(", ")}</p>
+          </div>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+function DataGaps({
+  missing,
+  warnings,
+}: {
+  missing?: string[];
+  warnings?: string[];
+}) {
+  const gaps = [...(missing ?? []), ...(warnings ?? [])].filter(Boolean).slice(0, 6);
+  if (!gaps.length) return null;
+  return (
+    <Section title="Data Gaps">
+      <div className="flex flex-wrap gap-2">
+        {gaps.map((gap, i) => (
+          <span
+            key={`${gap}-${i}`}
+            className="rounded-md border border-zinc-700 bg-zinc-900 px-2 py-1 text-xs text-zinc-300"
+          >
+            {gap}
+          </span>
+        ))}
+      </div>
+    </Section>
   );
 }
 
@@ -50,16 +114,16 @@ function FallbackPanel({
         </div>
       </div>
 
-      {/* Answer */}
-      <div className="prose prose-invert prose-sm max-w-none">
+      {/* Direct answer */}
+      <Section title="Direct Answer">
         <p className="text-zinc-100 text-base leading-relaxed whitespace-pre-wrap">
           {result.answer}
         </p>
-      </div>
+      </Section>
 
-      {/* Key takeaways */}
+      {/* Thesis */}
       {result.key_takeaways?.length > 0 && (
-        <Section title="Key takeaways">
+        <Section title="Thesis">
           <ul className="space-y-1.5">
             {result.key_takeaways.map((t, i) => (
               <li key={i} className="flex items-start gap-2 text-sm text-zinc-300">
@@ -159,7 +223,9 @@ function FastPanel({
         </Section>
       )}
 
-      {/* Movement drivers */}
+      <EvidenceMetrics quality={result.data_quality} />
+
+      {/* Drivers */}
       <MovementDrivers drivers={result.movement_drivers ?? []} />
 
       {/* Risks */}
@@ -168,14 +234,23 @@ function FastPanel({
       {/* Scenarios */}
       <ScenarioCards scenarios={result.scenarios ?? []} />
 
-      {/* Citations */}
+      <DataGaps
+        missing={result.data_quality?.missing_sources}
+        warnings={result.data_quality?.provider_warnings}
+      />
+
+      {/* Sources */}
       <CitationList citations={result.citations ?? []} />
 
-      {/* Follow-up */}
-      <FollowUpQuestions
-        questions={result.follow_up_questions ?? []}
-        onSelect={onFollowUp}
-      />
+      {/* What to watch */}
+      {result.follow_up_questions?.length > 0 && (
+        <Section title="What to Watch">
+          <FollowUpQuestions
+            questions={result.follow_up_questions ?? []}
+            onSelect={onFollowUp}
+          />
+        </Section>
+      )}
 
       {/* Warnings */}
       {result.warnings?.length > 0 && (
@@ -188,18 +263,6 @@ function FastPanel({
             ))}
           </ul>
         </Section>
-      )}
-
-      {/* Data quality */}
-      {result.data_quality && (
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-500">Data quality:</span>
-          <span
-            className={`text-xs font-medium border px-2 py-0.5 rounded-full ${qualityBadgeColor(result.data_quality.overall)}`}
-          >
-            {result.data_quality.overall}
-          </span>
-        </div>
       )}
 
       {/* Disclaimer */}
@@ -219,10 +282,24 @@ function DeepPanel({
 }) {
   return (
     <div className="space-y-6">
-      {/* Executive summary */}
-      <p className="text-zinc-100 text-base leading-relaxed whitespace-pre-wrap">
-        {result.executive_summary}
-      </p>
+      {/* Direct answer */}
+      <Section title="Direct Answer">
+        <p className="text-zinc-100 text-base leading-relaxed whitespace-pre-wrap">
+          {result.direct_answer || result.answer || result.executive_summary}
+        </p>
+      </Section>
+
+      {result.executive_summary && result.executive_summary !== result.direct_answer && (
+        <Section title="Thesis">
+          <p className="text-sm text-zinc-300 leading-relaxed whitespace-pre-wrap">
+            {result.executive_summary}
+          </p>
+        </Section>
+      )}
+
+      <EvidenceMetrics quality={result.data_quality} />
+
+      <MovementDrivers drivers={result.key_drivers ?? []} />
 
       {/* Scenarios */}
       <ScenarioCards
@@ -236,7 +313,7 @@ function DeepPanel({
 
       {/* What to watch */}
       {result.what_to_watch_next?.length > 0 && (
-        <Section title="What to watch next">
+        <Section title="What to Watch">
           <ul className="space-y-1.5">
             {result.what_to_watch_next.map((w, i) => (
               <li key={i} className="flex items-start gap-2 text-sm text-zinc-300">
@@ -248,20 +325,13 @@ function DeepPanel({
         </Section>
       )}
 
-      {/* Citations */}
-      <CitationList citations={result.citations ?? []} />
+      <DataGaps
+        missing={result.data_quality?.missing_sources}
+        warnings={result.data_quality?.provider_warnings}
+      />
 
-      {/* Data quality */}
-      {result.data_quality && (
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-zinc-500">Data quality:</span>
-          <span
-            className={`text-xs font-medium border px-2 py-0.5 rounded-full ${qualityBadgeColor(result.data_quality.overall)}`}
-          >
-            {result.data_quality.overall}
-          </span>
-        </div>
-      )}
+      {/* Sources */}
+      <CitationList citations={result.citations ?? []} />
 
       {/* Warnings */}
       {result.warnings?.length > 0 && (

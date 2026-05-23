@@ -20,12 +20,12 @@ IMPERIA reads all configuration from environment variables at runtime.
 | `ANTHROPIC_API_KEY` | No | Anthropic Claude API key. Used for optional LLM refinement of agent prose output. |
 | `OPENAI_API_KEY` | No | OpenAI API key. Fallback LLM provider. |
 | `DEEPSEEK_API_KEY` | No | DeepSeek API key. Preferred LLM provider for Deep Search. |
-| `DEEPSEEK_MODEL` | No | Deep Search model. Default: `deepseek-v4-pro`. Compatibility names such as `deepseek-chat` still work. |
-| `DEEPSEEK_FAST_MODEL` | No | Fast Answer model. Default: `deepseek-v4-pro`. |
+| `DEEPSEEK_MODEL` | No | Legacy variable. Runtime DeepSeek calls are pinned to `deepseek-v4-pro`. |
+| `DEEPSEEK_FAST_MODEL` | No | Legacy variable. Fast Answer DeepSeek calls are pinned to `deepseek-v4-pro`. |
 | `LLM_PROVIDER` | No | Explicit LLM provider: `anthropic`, `openai`, or `deepseek`. Auto-detected from keys if unset. |
 | `LLM_API_KEY` | No | Generic API key when `LLM_PROVIDER` is set explicitly. |
 | `LLM_BASE_URL` | No | Custom base URL (e.g. for self-hosted models or API proxies). |
-| `LLM_MODEL` | No | Explicit model name override. Defaults to provider-appropriate model. |
+| `LLM_MODEL` | No | Explicit model name override for non-DeepSeek providers. DeepSeek remains pinned to `deepseek-v4-pro`. |
 
 **Agent LLM reasoning behavior:**
 

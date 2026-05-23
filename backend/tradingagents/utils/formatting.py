@@ -192,3 +192,125 @@ def clean_summary(text: str | None, max_len: int = 150) -> str:
     if len(cleaned) > max_len:
         return cleaned[:max_len - 3].rstrip() + "..."
     return cleaned
+
+
+def sanitize_response_output(res: Any) -> Any:
+    """Sanitize and format all user-facing text fields in research responses.
+
+    1. Strip raw citation IDs like [c_xxxx] or c_xxxxxxxxxxxx.
+    2. Format raw floats (e.g. -2.1761738218234052 -> -2.18).
+    3. Clean and filter diagnostics/raw codes from warnings.
+    4. Limit takeaways to 3-5 non-repetitive items.
+    """
+    import re
+    if res is None:
+        return res
+
+    # Helper to clean individual text strings
+    def clean_text(text: str | None) -> str:
+        if not text:
+            return ""
+        # 1. Strip bracketed citation markers e.g. [c_05a1dc0f1c71]
+        cleaned = re.sub(r"\[c_[^\]]+\]", "", text)
+        # 2. Strip raw citation IDs e.g. c_05a1dc0f1c71
+        cleaned = re.sub(r"\bc_[0-9a-fA-F]{4,}\b", "", cleaned)
+        # 3. Format raw floats (4+ decimal digits) to 2 decimals
+        def float_repl(match):
+            return f"{float(match.group(0)):.2f}"
+        cleaned = re.sub(r"-?\d+\.\d{4,}", float_repl, cleaned)
+        # Clean up any spacing artifacts
+        cleaned = re.sub(r"\s+", " ", cleaned).strip()
+        cleaned = re.sub(r"\s+([.,;:?!])", r"\1", cleaned)
+        return cleaned
+
+    # 1. Clean answer / direct_answer / executive_summary / contexts
+    for attr in [
+        "answer", "direct_answer", "executive_summary", "what_happened",
+        "price_action", "fundamentals_context", "macro_context",
+        "earnings_context", "filings_context", "what_to_watch_next"
+    ]:
+        if hasattr(res, attr):
+            val = getattr(res, attr)
+            if isinstance(val, str):
+                setattr(res, attr, clean_text(val))
+            elif isinstance(val, list):
+                setattr(res, attr, [clean_text(item) if isinstance(item, str) else item for item in val])
+
+    # 2. Clean key_takeaways (deduplicate and limit to 3-5 items)
+    if hasattr(res, "key_takeaways") and isinstance(res.key_takeaways, list):
+        cleaned_takeaways = []
+        seen = set()
+        for t in res.key_takeaways:
+            if not isinstance(t, str):
+                continue
+            cleaned_t = clean_text(t)
+            if not cleaned_t:
+                continue
+            norm_t = cleaned_t.lower().replace(" ", "")
+            if norm_t in seen:
+                continue
+            seen.add(norm_t)
+            cleaned_takeaways.append(cleaned_t)
+        res.key_takeaways = cleaned_takeaways[:5]
+
+    # 3. Clean movement_drivers
+    if hasattr(res, "movement_drivers") and isinstance(res.movement_drivers, list):
+        for driver in res.movement_drivers:
+            if hasattr(driver, "driver") and isinstance(driver.driver, str):
+                driver.driver = clean_text(driver.driver)
+            if hasattr(driver, "summary") and isinstance(driver.summary, str):
+                driver.summary = clean_text(driver.summary)
+            if hasattr(driver, "evidence") and isinstance(driver.evidence, list):
+                driver.evidence = [clean_text(ev) for ev in driver.evidence if isinstance(ev, str)]
+
+    if hasattr(res, "key_drivers") and isinstance(res.key_drivers, list):
+        for driver in res.key_drivers:
+            if hasattr(driver, "driver") and isinstance(driver.driver, str):
+                driver.driver = clean_text(driver.driver)
+            if hasattr(driver, "summary") and isinstance(driver.summary, str):
+                driver.summary = clean_text(driver.summary)
+            if hasattr(driver, "evidence") and isinstance(driver.evidence, list):
+                driver.evidence = [clean_text(ev) for ev in driver.evidence if isinstance(ev, str)]
+
+    # 4. Clean risks
+    if hasattr(res, "risks") and isinstance(res.risks, list):
+        res.risks = [clean_text(r) for r in res.risks if isinstance(r, str)]
+
+    # 5. Clean scenarios
+    if hasattr(res, "scenarios") and isinstance(res.scenarios, list):
+        for sc in res.scenarios:
+            if hasattr(sc, "summary") and isinstance(sc.summary, str):
+                sc.summary = clean_text(sc.summary)
+            if hasattr(sc, "thesis") and isinstance(sc.thesis, str):
+                sc.thesis = clean_text(sc.thesis)
+            if hasattr(sc, "key_factors") and isinstance(sc.key_factors, list):
+                sc.key_factors = [clean_text(f) for f in sc.key_factors if isinstance(f, str)]
+            if hasattr(sc, "drivers") and isinstance(sc.drivers, list):
+                sc.drivers = [clean_text(d) for d in sc.drivers if isinstance(d, str)]
+
+    # 6. Clean warnings and diagnostics
+    def clean_warnings_list(warns: list[str]) -> list[str]:
+        cleaned_warns = []
+        for w in warns:
+            if not isinstance(w, str):
+                continue
+            if any(term in w for term in ("fast_selected_agents", "fast_agent_failed", "quality_gate:", "missing_data:")):
+                continue
+            cleaned_w = clean_text(w)
+            if cleaned_w:
+                cleaned_warns.append(cleaned_w)
+        if len(warns) > 0 and len(cleaned_warns) == 0:
+            cleaned_warns.append("Some provider data was unavailable or insufficient. Verify all facts independently.")
+        return cleaned_warns
+
+    if hasattr(res, "warnings") and isinstance(res.warnings, list):
+        res.warnings = clean_warnings_list(res.warnings)
+
+    if hasattr(res, "data_quality") and res.data_quality:
+        dq = res.data_quality
+        if hasattr(dq, "warnings") and isinstance(dq.warnings, list):
+            dq.warnings = clean_warnings_list(dq.warnings)
+        if hasattr(dq, "provider_warnings") and isinstance(dq.provider_warnings, list):
+            dq.provider_warnings = clean_warnings_list(dq.provider_warnings)
+
+    return res

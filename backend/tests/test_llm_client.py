@@ -51,14 +51,14 @@ class TestGetLLMClient:
         client = get_llm_client()
         assert client.provider == "deepseek"
 
-    def test_model_uses_env_var(self, monkeypatch):
+    def test_deepseek_model_ignores_env_override(self, monkeypatch):
         monkeypatch.setenv("DEEPSEEK_API_KEY", "sk_test_key_12345678")
         monkeypatch.setenv("DEEPSEEK_MODEL", "deepseek-custom-model")
 
         from tradingagents.infra.llm.llm_client import get_llm_client
 
         client = get_llm_client()
-        assert client.model == "deepseek-custom-model"
+        assert client.model == "deepseek-v4-pro"
 
 
 class TestLLMClientComplete:
@@ -320,4 +320,4 @@ class TestLLMClientCompleteJson:
 
         client = get_llm_client()
         assert client.provider == "deepseek"
-        assert client.model == "generic-model"
+        assert client.model == "deepseek-v4-pro"

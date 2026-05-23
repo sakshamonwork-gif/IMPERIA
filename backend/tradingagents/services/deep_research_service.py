@@ -119,6 +119,7 @@ class DeepResearchService:
                     len(bundle.evidence), has_quote, has_news, has_fundamentals
                 )
                 from tradingagents.services.fallback_service import FallbackService
+                from tradingagents.utils.formatting import sanitize_response_output
 
                 available_context = {}
                 for item in bundle.evidence:
@@ -129,13 +130,15 @@ class DeepResearchService:
                     elif item.source_type == "fundamentals":
                         available_context["fundamentals"] = item.data
 
-                return FallbackService().generate_fallback(
-                    question=question,
-                    ticker=ticker,
-                    company_name=company_name,
-                    intent=intent,
-                    failed_categories=failed_categories,
-                    available_context=available_context,
+                return sanitize_response_output(
+                    FallbackService().generate_fallback(
+                        question=question,
+                        ticker=ticker,
+                        company_name=company_name,
+                        intent=intent,
+                        failed_categories=failed_categories,
+                        available_context=available_context,
+                    )
                 )
 
             # Step 2: Run all 14 specialized agents via ExpertAgentRuntime
@@ -150,17 +153,21 @@ class DeepResearchService:
             )
 
             # Step 3: Convert raw runtime output to typed DeepResearchResponse
-            return self._build_response(rid, plan, bundle, raw)
+            from tradingagents.utils.formatting import sanitize_response_output
+            return sanitize_response_output(self._build_response(rid, plan, bundle, raw))
 
         except Exception as exc:
             logger.error("Unexpected error in DeepResearchService.run: %s. Falling back.", exc, exc_info=True)
             from tradingagents.services.fallback_service import FallbackService
-            return FallbackService().generate_fallback(
-                question=question,
-                ticker=ticker,
-                company_name=company_name,
-                intent=intent,
-                failed_categories=["quote", "profile", "news", "fundamentals", "filings"],
+            from tradingagents.utils.formatting import sanitize_response_output
+            return sanitize_response_output(
+                FallbackService().generate_fallback(
+                    question=question,
+                    ticker=ticker,
+                    company_name=company_name,
+                    intent=intent,
+                    failed_categories=["quote", "profile", "news", "fundamentals", "filings"],
+                )
             )
 
     # ------------------------------------------------------------------

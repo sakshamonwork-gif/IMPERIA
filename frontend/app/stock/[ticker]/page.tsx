@@ -132,114 +132,162 @@ export default function StockPage({ params }: PageProps) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* News */}
           <Section title="News">
-            {news.length === 0 ? (
-              <p className="text-xs text-zinc-600">No news available.</p>
-            ) : (
-              <ul className="space-y-3">
-                {news.slice(0, 8).map((item, i) => (
-                  <li key={i} className="space-y-0.5">
-                    {item.url ? (
-                      <a
-                        href={item.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-sm text-zinc-200 hover:text-white line-clamp-2 leading-snug"
-                      >
-                        {item.headline}
-                      </a>
-                    ) : (
-                      <p className="text-sm text-zinc-200 line-clamp-2 leading-snug">{item.headline}</p>
-                    )}
-                    <div className="flex items-center gap-2 text-xs text-zinc-600">
-                      {item.source && <span>{item.source}</span>}
-                      {item.published_at && <span>{fmtDate(item.published_at)}</span>}
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+            {(() => {
+              const validNews = news.filter((item) => (item.headline || item.title || "").trim().length > 0);
+              if (validNews.length === 0) {
+                return <p className="text-xs text-zinc-500">No recent article headlines available from configured providers.</p>;
+              }
+              return (
+                <ul className="space-y-3">
+                  {validNews.slice(0, 8).map((item, i) => {
+                    const headlineText = item.headline || item.title || "Market news";
+                    return (
+                      <li key={i} className="space-y-0.5">
+                        {item.url ? (
+                          <a
+                            href={item.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm text-zinc-200 hover:text-white line-clamp-2 leading-snug"
+                          >
+                            {headlineText}
+                          </a>
+                        ) : (
+                          <p className="text-sm text-zinc-200 line-clamp-2 leading-snug">{headlineText}</p>
+                        )}
+                        <div className="flex items-center gap-2 text-xs text-zinc-600">
+                          {item.source && <span>{item.source}</span>}
+                          {item.published_at && <span>{fmtDate(item.published_at)}</span>}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              );
+            })()}
           </Section>
 
           {/* Fundamentals */}
           <Section title="Fundamentals">
             {!fundamentals ? (
               <p className="text-xs text-zinc-600">Loading...</p>
-            ) : (
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-                {[
-                  ["Revenue", fundamentals.revenue != null ? fmtMarketCap(fundamentals.revenue) : "--"],
-                  ["Net Income", fundamentals.net_income != null ? fmtMarketCap(fundamentals.net_income) : "--"],
-                  ["EPS", fundamentals.eps != null ? `$${fmtNumber(fundamentals.eps)}` : "--"],
-                  ["P/E Ratio", fundamentals.pe_ratio != null ? fmtNumber(fundamentals.pe_ratio) : "--"],
-                  ["P/B Ratio", fundamentals.pb_ratio != null ? fmtNumber(fundamentals.pb_ratio) : "--"],
-                  ["D/E Ratio", fundamentals.debt_to_equity != null ? fmtNumber(fundamentals.debt_to_equity) : "--"],
-                  ["ROE", fundamentals.roe != null ? fmtPct(fundamentals.roe * 100) : "--"],
-                  ["Gross Margin", fundamentals.gross_margin != null ? fmtPct(fundamentals.gross_margin * 100) : "--"],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-xs text-zinc-500">{label}</dt>
-                    <dd className="text-sm text-zinc-200 font-medium">{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+            ) : (() => {
+              const hasFundamentalsData = [
+                fundamentals.revenue,
+                fundamentals.net_income,
+                fundamentals.eps,
+                fundamentals.pe_ratio,
+                fundamentals.pb_ratio,
+                fundamentals.debt_to_equity,
+                fundamentals.roe,
+                fundamentals.gross_margin,
+              ].some((val) => val != null);
+
+              if (!hasFundamentalsData) {
+                return <p className="text-xs text-zinc-500">Fundamentals unavailable from configured providers.</p>;
+              }
+
+              return (
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+                  {[
+                    ["Revenue", fundamentals.revenue != null ? fmtMarketCap(fundamentals.revenue) : "--"],
+                    ["Net Income", fundamentals.net_income != null ? fmtMarketCap(fundamentals.net_income) : "--"],
+                    ["EPS", fundamentals.eps != null ? `$${fmtNumber(fundamentals.eps)}` : "--"],
+                    ["P/E Ratio", fundamentals.pe_ratio != null ? fmtNumber(fundamentals.pe_ratio) : "--"],
+                    ["P/B Ratio", fundamentals.pb_ratio != null ? fmtNumber(fundamentals.pb_ratio) : "--"],
+                    ["D/E Ratio", fundamentals.debt_to_equity != null ? fmtNumber(fundamentals.debt_to_equity) : "--"],
+                    ["ROE", fundamentals.roe != null ? fmtPct(fundamentals.roe * 100) : "--"],
+                    ["Gross Margin", fundamentals.gross_margin != null ? fmtPct(fundamentals.gross_margin * 100) : "--"],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-xs text-zinc-500">{label}</dt>
+                      <dd className="text-sm text-zinc-200 font-medium">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              );
+            })()}
           </Section>
 
           {/* Sentiment */}
           <Section title="Sentiment">
             {!sentiment ? (
               <p className="text-xs text-zinc-600">Loading...</p>
-            ) : (
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-                {[
-                  ["Overall", sentiment.overall_score],
-                  ["News", sentiment.news_score],
-                  ["Social", sentiment.social_score],
-                  ["Analyst", sentiment.analyst_score],
-                ].map(([label, value]) => (
-                  <div key={String(label)}>
-                    <dt className="text-xs text-zinc-500">{label}</dt>
-                    <dd className="text-sm text-zinc-200 font-medium">
-                      {value != null ? fmtNumber(value as number) : "--"}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+            ) : (() => {
+              const hasSentimentData = [
+                sentiment.overall_score,
+                sentiment.news_score,
+                sentiment.social_score,
+                sentiment.analyst_score,
+              ].some((val) => val != null);
+
+              if (!hasSentimentData) {
+                return <p className="text-xs text-zinc-500">Sentiment data unavailable from configured providers.</p>;
+              }
+
+              return (
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+                  {[
+                    ["Overall", sentiment.overall_score],
+                    ["News", sentiment.news_score],
+                    ["Social", sentiment.social_score],
+                    ["Analyst", sentiment.analyst_score],
+                  ].map(([label, value]) => (
+                    <div key={String(label)}>
+                      <dt className="text-xs text-zinc-500">{label}</dt>
+                      <dd className="text-sm text-zinc-200 font-medium">
+                        {value != null ? fmtNumber(value as number) : "--"}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              );
+            })()}
           </Section>
 
           {/* Earnings */}
           <Section title="Earnings">
             {!earnings ? (
               <p className="text-xs text-zinc-600">Loading...</p>
-            ) : (
-              <div className="space-y-2">
-                {earnings.next_earnings_date && (
-                  <div>
-                    <p className="text-xs text-zinc-500">Next earnings</p>
-                    <p className="text-sm font-medium text-zinc-200">
-                      {fmtDate(earnings.next_earnings_date)}
-                    </p>
-                  </div>
-                )}
-                {earnings.history && earnings.history.length > 0 && (
-                  <div>
-                    <p className="text-xs text-zinc-500 mb-1.5">Recent EPS history</p>
-                    <ul className="space-y-1">
-                      {earnings.history.slice(0, 4).map((h, i) => (
-                        <li key={i} className="flex items-center justify-between text-xs">
-                          <span className="text-zinc-400">{h.period}</span>
-                          <div className="flex gap-3">
-                            <span className="text-zinc-400">Est: {h.eps_estimate != null ? `$${fmtNumber(h.eps_estimate)}` : "--"}</span>
-                            <span className="text-zinc-200">Act: {h.eps_actual != null ? `$${fmtNumber(h.eps_actual)}` : "--"}</span>
-                          </div>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
-              </div>
-            )}
+            ) : (() => {
+              const hasEarningsData = !!(
+                earnings.next_earnings_date ||
+                (earnings.history && earnings.history.length > 0)
+              );
+
+              if (!hasEarningsData) {
+                return <p className="text-xs text-zinc-500">Earnings data unavailable from configured providers.</p>;
+              }
+
+              return (
+                <div className="space-y-2">
+                  {earnings.next_earnings_date && (
+                    <div>
+                      <p className="text-xs text-zinc-500">Next earnings</p>
+                      <p className="text-sm font-medium text-zinc-200">
+                        {fmtDate(earnings.next_earnings_date)}
+                      </p>
+                    </div>
+                  )}
+                  {earnings.history && earnings.history.length > 0 && (
+                    <div>
+                      <p className="text-xs text-zinc-500 mb-1.5">Recent EPS history</p>
+                      <ul className="space-y-1">
+                        {earnings.history.slice(0, 4).map((h, i) => (
+                          <li key={i} className="flex items-center justify-between text-xs">
+                            <span className="text-zinc-400">{h.period}</span>
+                            <div className="flex gap-3">
+                              <span className="text-zinc-400">Est: {h.eps_estimate != null ? `$${fmtNumber(h.eps_estimate)}` : "--"}</span>
+                              <span className="text-zinc-200">Act: {h.eps_actual != null ? `$${fmtNumber(h.eps_actual)}` : "--"}</span>
+                            </div>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
           </Section>
 
           {/* Filings */}

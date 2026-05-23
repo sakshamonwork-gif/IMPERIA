@@ -100,11 +100,11 @@ def get_deepseek_api_key() -> str | None:
 
 
 def get_deepseek_model() -> str:
-    return os.getenv("DEEPSEEK_MODEL", "deepseek-v4-pro")
+    return "deepseek-v4-pro"
 
 
 def get_deepseek_fast_model() -> str:
-    return os.getenv("DEEPSEEK_FAST_MODEL", "deepseek-v4-pro")
+    return "deepseek-v4-pro"
 
 
 # ── has_*() helpers -- return True if a key is non-empty and not a placeholder ──

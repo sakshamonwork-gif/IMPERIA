@@ -65,14 +65,25 @@ class ChatService:
         if not resolved:
             # Try to extract ticker from the question
             resolved = _extract_ticker_from_question(question)
-        resolved_ticker = resolved.resolved_ticker if resolved and resolved.resolved_ticker else "UNKNOWN"
+        resolved_ticker = resolved.resolved_ticker if resolved and resolved.resolved_ticker else None
         resolved_company = resolved.company_name if resolved else ""
+
+        if not resolved_ticker:
+            from tradingagents.services.fallback_service import FallbackService
+
+            return FallbackService().generate_fallback(
+                question=question,
+                ticker=None,
+                company_name=resolved_company,
+                intent="unresolved_ticker",
+                failed_categories=["ticker_resolution", "quote", "profile", "news"],
+            )
 
         # Route the question
         mode_hint = "deep" if mode in {"deep", "deep_search"} else "fast"
         route = self._router.route(
             question,
-            ticker=resolved_ticker if resolved_ticker != "UNKNOWN" else None,
+            ticker=resolved_ticker,
             mode_hint=mode_hint,
             company_name=resolved_company,
         )
@@ -124,6 +135,7 @@ def _extract_ticker_from_question(question: str) -> Any:
               "ITS", "MY", "ME", "DO", "GET", "SET", "NEW", "ALL", "AND", "NET",
               "NOW", "KEY", "TOP", "WAY", "BUY", "ASK", "BID", "LOW", "HIGH",
               "ETF", "CEO", "CFO", "COO", "GDP", "CPI", "IPO", "EPS", "PE",
+              "WAR", "OIL", "SEC", "FED",
               "YOY", "QOQ", "YTD", "TTM"}
     for candidate in matches:
         if candidate not in _skip and len(candidate) >= 2:

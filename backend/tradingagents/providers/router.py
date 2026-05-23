@@ -6,7 +6,7 @@ falling back gracefully when a provider is unconfigured or fails.
 Fallback chains:
   quote:       Twelve Data -> FMP -> yfinance -> Finnhub -> Alpha Vantage -> unavailable
   profile:     FMP -> yfinance -> demo
-  news:        Marketaux -> FMP News -> Tavily -> NewsAPI -> NewsData -> TheNewsAPI -> yfinance news -> unavailable
+  news:        Marketaux -> FMP News -> NewsAPI -> NewsData -> TheNewsAPI -> yfinance news -> Tavily -> unavailable
   fundamentals: FMP -> yfinance -> demo
   macro:       FRED (expanded) -> ETF/index proxies -> unavailable
 
